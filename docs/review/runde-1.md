@@ -54,3 +54,4 @@ Bedienbarkeit auf dem Gerät kann ich nicht prüfen.
 - core/phase-1 bb29f24: Die Beobachtung zum Flaky-Test war ein echter Fehler: SQLITE_BUSY in `BackupDatabase`, weil die Backup-Verbindungen keinen Busy-Handler hatten. Fix: `PRAGMA busy_timeout = 5000`.
   Gegenprobe: `Backup_waits_for_a_momentary_lock_instead_of_failing` ist ohne den Fix rot und mit ihm grün. Volle Suite 5/5 grün (182). **Freigegeben.**
   Folge: feat/app (3579c7f, Basis 628bb7d) muss vor dem Merge noch einmal auf bb29f24 rebased werden. Die App selbst ist davon nicht betroffen.
+- feat/app a737c5e: Die Basis ist bb29f24. Der App-Inhalt ist identisch mit 3579c7f, außerhalb der App gibt es keine Änderungen. Nicht neu gebaut, weil bb29f24 nur eine private Änderung in `BackupService` enthält; gemeldet: Build grün. **Freigegeben, merge-fähig.**
