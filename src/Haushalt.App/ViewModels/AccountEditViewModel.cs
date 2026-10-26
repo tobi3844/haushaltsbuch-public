@@ -62,7 +62,7 @@ public sealed partial class AccountEditViewModel(
     {
         // An empty field means "no opening balance"; everything else must parse.
         long opening = 0;
-        if (!string.IsNullOrWhiteSpace(OpeningBalanceText) && !TryParseSigned(OpeningBalanceText, out opening))
+        if (!string.IsNullOrWhiteSpace(OpeningBalanceText) && !Money.TryParseSigned(OpeningBalanceText, out opening))
         {
             await Dialogs.AlertAsync("Anfangssaldo", "Bitte einen Betrag wie 1.234,56 oder -50 eingeben.");
             return;
@@ -106,19 +106,5 @@ public sealed partial class AccountEditViewModel(
             NotifyDataChanged();
             await navigation.GoBackAsync();
         }
-    }
-
-    // Interim until Money.TryParseSigned exists (core request R2); then this method goes away.
-    private static bool TryParseSigned(string text, out long cents)
-    {
-        var s = text.Trim();
-        var negative = s.StartsWith('-') || s.StartsWith('−');
-        if (negative)
-            s = s[1..].TrimStart();
-        if (!Money.TryParse(s, out cents))   // rejects "" (a lone minus) and a second sign
-            return false;
-        if (negative)
-            cents = -cents;
-        return true;
     }
 }
