@@ -4,7 +4,7 @@
 `Haushalt.App` baut. Eigentümer: Core-Agent. Änderungswünsche als Antrag in
 `docs/core-requests.md`.
 
-**Status: v0.3 (26.10.2026), vollständig implementiert und getestet.** Kennzeichnung je Abschnitt:
+**Status: v0.4 (26.10.2026), vollständig implementiert und getestet.** Kennzeichnung je Abschnitt:
 
 - **[stabil]**: ändert sich nur mit Eintrag im Änderungsprotokoll unten und
   Nachricht an den UI-Agent.
@@ -58,6 +58,7 @@ public static class Money
     bool    TryToCents(decimal value, out long cents);
     string  Format(long cents);                     // "1.234,56 €" (de-DE)
     bool    TryParse(string? text, out long cents); // NEU: "12", "12,5", "12,50", "1.234,56", "12.5" -> Cent
+    bool    TryParseSigned(string? text, out long cents); // NEU 0.4: wie TryParse, plus optionales führendes "-"/"−"
 }
 ```
 
@@ -385,3 +386,4 @@ Präzisierungen aus der Implementierung (keine Signaturänderung):
 | 26.10.2026 | 0.1 | Erster Entwurf |
 | 26.10.2026 | 0.2 | Implementiert. Nur Präzisierungen (siehe „Stand“), keine Signaturänderung gegenüber 0.1 |
 | 26.10.2026 | 0.3 | Backup-Strategie: `RunScheduledBackupAsync`, `ExportBackupAsync`, `GetStatusAsync`, `BackupStatus`, `BackupFile.Reason`, Ausdünnung. Nur Ergänzungen, bestehende Aufrufe bleiben gültig |
+| 26.10.2026 | 0.4 | `Money.TryParseSigned` (R2): ein führendes `-` oder `−` (U+2212), optional mit Leerzeichen danach, sonst wie `TryParse`. Für den Anfangssaldo. Nur Ergänzung |

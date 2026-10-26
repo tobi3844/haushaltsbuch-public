@@ -37,3 +37,23 @@ Keine Signaturänderung. Hinweis: Nach erfolgreichem Restore darf die Ausdünnun
 löschen, weil ihr Inhalt dann in der Datenbank steht und von der nächsten Tagessicherung
 erfasst wird. Die Kopie in den Cache ist weiter sinnvoll (Picker-Streams), aber nicht mehr
 nötig, um diesen Fehler zu umgehen.
+
+## R2 — Money.TryParseSigned für den Anfangssaldo
+Von: UI-Agent · Datum: 26.10.2026 · Status: umgesetzt
+Wunsch: `bool Money.TryParseSigned(string? text, out long cents)` in `Haushalt.Core`, mit
+Tests. Gleiche Regeln wie `TryParse` (deutsches Format, kein Runden, optionales „€“),
+zusätzlich ein führendes Minus (`-` oder `−`, U+2212), auch mit Leerzeichen danach.
+Abgelehnt (`false`): `""`, nur Leerzeichen, `"-"`, `"--5"`, Plus-Zeichen, Minus hinten.
+`"-0"` ergibt 0.
+Grund: Review-Befund U1 (Runde 1, blockierend): Die App parst den Anfangssaldo eines
+Kontos (darf negativ sein, `AccountInput.OpeningBalanceCents`) bisher selbst in
+`AccountEditViewModel.TryParseSigned`. Das ist Geldlogik ohne Test, weil kein Testprojekt
+`net10.0-android` erreicht. Ein leeres Feld behandelt die App künftig ausdrücklich als 0,
+bevor sie parst; alles andere geht durch `TryParseSigned`.
+Antwort (Core): Angenommen und umgesetzt auf `core/phase-1`. `Money.TryParseSigned` in
+`Haushalt.Core` genau nach der Spezifikation oben: `-` oder `−` (U+2212) am Anfang, optional
+Leerzeichen danach, Rest wie `TryParse` (kein Runden, optionales „€“). `"-0"` ergibt 0.
+Abgelehnt: leer, nur Leerzeichen, nur Minus, doppeltes Vorzeichen (`--5`, `-−5`, `-+5`),
+Plus, Minus hinten, mehr als zwei Nachkommastellen. Tests: `MoneyParseSignedTests`,
+inklusive Rundlauf über `Money.Format` für negative Beträge. Leeres Feld = 0 bleibt wie
+beschrieben Sache der App. Core-API v0.4, nur Ergänzung.
