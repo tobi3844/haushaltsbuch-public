@@ -16,6 +16,9 @@
 
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
 
+    <!-- SDK location used by InstallAndroidDependencies; lets the CLAUDE.md commands run without extra properties. -->
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(ANDROID_HOME)' == '' and Exists('$(LOCALAPPDATA)\Android\Sdk')">$(LOCALAPPDATA)\Android\Sdk</AndroidSdkDirectory>
+
     <!-- Compiled bindings everywhere, also for bindings with Source. -->
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
