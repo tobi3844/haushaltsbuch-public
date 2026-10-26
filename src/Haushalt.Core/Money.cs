@@ -13,6 +13,13 @@ public static class Money
 
     public static bool TryToCents(decimal value, out long cents)
     {
+        // Range check before scaling: value * 100 would overflow decimal near decimal.MaxValue.
+        if (value > long.MaxValue / 100m || value < long.MinValue / 100m)
+        {
+            cents = 0;
+            return false;
+        }
+
         var scaled = value * 100m;
         if (scaled != decimal.Truncate(scaled) || scaled > long.MaxValue || scaled < long.MinValue)
         {
