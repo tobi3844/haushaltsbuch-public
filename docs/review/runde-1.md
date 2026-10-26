@@ -51,3 +51,6 @@ Bedienbarkeit auf dem Gerät kann ich nicht prüfen.
   (5/5 einzeln, 8/8 voll). Die Ursache ist unbelegt. Ein Kandidat ist das bewusst geschluckte
   `IOException` beim Löschen in `BackupService.ApplyRetention`.
 - feat/app 3579c7f: Die Basis ist 628bb7d. Der App-Inhalt ist identisch mit bdd6659, außerhalb der App gibt es keine Änderungen. Android-Build selbst geprüft: 0 Fehler, 0 Warnungen. **Freigegeben** (Code und Review; die Abnahme auf dem Gerät steht aus).
+- core/phase-1 bb29f24: Die Beobachtung zum Flaky-Test war ein echter Fehler: SQLITE_BUSY in `BackupDatabase`, weil die Backup-Verbindungen keinen Busy-Handler hatten. Fix: `PRAGMA busy_timeout = 5000`.
+  Gegenprobe: `Backup_waits_for_a_momentary_lock_instead_of_failing` ist ohne den Fix rot und mit ihm grün. Volle Suite 5/5 grün (182). **Freigegeben.**
+  Folge: feat/app (3579c7f, Basis 628bb7d) muss vor dem Merge noch einmal auf bb29f24 rebased werden. Die App selbst ist davon nicht betroffen.
