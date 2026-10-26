@@ -41,3 +41,12 @@ Bedienbarkeit auf dem Gerät kann ich nicht prüfen.
 - U2: behoben (`OnPayeeChanged` läuft über `RunAsync`).
 - U3: behoben (archivierte Konten zählen; ein Restsaldo ungleich 0 wird ausgewiesen).
 - U4: behoben (`MidpointRounding.AwayFromZero`), ohne Test, weil die App nicht testbar ist (siehe U1).
+
+## Nachprüfung Runde 2
+
+- core/phase-1 628bb7d: K1 behoben, die Review-Tests sind grün. 8d1ffca (`Money.TryParseSigned`, R2) mit 23 Testfällen geprüft: sauber. **Freigegeben.**
+- feat/app bdd6659: U1 behoben, die App ruft `Money.TryParseSigned` auf und hat keine eigene Vorzeichenlogik mehr. **Freigegeben** unter einer Bedingung: Rebase auf core/phase-1 628bb7d (aktuelle Basis ist 8d1ffca, ohne K1) mit grünem Build.
+- Beobachtung, kein Befund: `BackupStrategyTests.Daily_backups_are_thinned_out_by_the_retention_rules`
+  schlug in einem von 14 vollen Läufen fehl, ohne erfasste Fehlermeldung, und war danach nicht reproduzierbar
+  (5/5 einzeln, 8/8 voll). Die Ursache ist unbelegt. Ein Kandidat ist das bewusst geschluckte
+  `IOException` beim Löschen in `BackupService.ApplyRetention`.
