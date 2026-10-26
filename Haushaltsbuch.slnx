@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Haushalt.Core/Haushalt.Core.csproj" />
+    <Project Path="src/Haushalt.Data/Haushalt.Data.csproj" />
+    <Project Path="src/Haushalt.Import/Haushalt.Import.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Haushalt.Core.Tests/Haushalt.Core.Tests.csproj" />
+    <Project Path="tests/Haushalt.Import.Tests/Haushalt.Import.Tests.csproj" />
+  </Folder>
+</Solution>

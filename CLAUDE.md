@@ -22,6 +22,18 @@ dotnet build src/Haushalt.App -t:Run -f net10.0-android
 dotnet publish src/Haushalt.App -f net10.0-android -c Release
 ```
 
+Import der Altapp-Historie (Phase 0, aus dem Repo-Wurzelverzeichnis):
+
+```
+dotnet run --project src/Haushalt.Import
+```
+
+Liest `data/export.xlsx` und schreibt `data/haushalt.db`, `data/mapping.json`
+(editierbar: Konten/Kategorien umbenennen, zusammenlegen, Anfangssaldo),
+`data/import-fehler.csv` und `docs/abgleich.md`. Der Import ist idempotent und legt vorher ein Backup an
+(`data/backups/`). Schemaänderungen: `dotnet ef migrations add <Name> --project src/Haushalt.Data`.
+Analyse und Rückfragen zum Export: `docs/export-analyse.md`, `docs/offene-fragen.md`.
+
 Keystore einmalig erzeugen und sichern. Ohne denselben Schlüssel lässt sich
 später kein Update über die installierte App legen. Keystores werden nie
 committet.
