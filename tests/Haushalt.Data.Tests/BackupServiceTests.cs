@@ -112,6 +112,31 @@ public class BackupServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Backup_waits_for_a_momentary_lock_instead_of_failing()
+    {
+        await _t.Account();
+        SqliteConnection.ClearAllPools();
+        // The database runs in WAL mode, where a plain write transaction does not block readers.
+        // Exclusive locking mode does, until the holding connection closes.
+        var holder = new SqliteConnection($"Data Source={_t.Database.DatabasePath};Pooling=False");
+        holder.Open();
+        using (var lockIt = holder.CreateCommand())
+        {
+            lockIt.CommandText = "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; UPDATE accounts SET sort_order = sort_order; COMMIT;";
+            lockIt.ExecuteNonQuery();
+        }
+
+        var backup = Task.Run(() => _t.Backups.CreateBackupAsync(_t.PathFor("gesperrt.db")));
+        await Task.Delay(300);
+        Assert.False(backup.IsCompleted); // really blocked, not just fast
+        holder.Dispose();
+
+        var path = await backup;
+        var copy = new HaushaltDatabase(path, _t.PathFor("unused"), _t.Clock);
+        Assert.Single(await new AccountService(copy).ListAsync());
+    }
+
+    [Fact]
     public async Task Backup_target_must_differ_from_the_database()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => _t.Backups.CreateBackupAsync(_t.Database.DatabasePath));

@@ -317,8 +317,13 @@ public sealed class BackupService(HaushaltDatabase database) : IBackupService
             Pooling = false,
         }.ToString());
         connection.Open();
+        // BackupDatabase calls sqlite3_backup_step without Microsoft.Data.Sqlite's busy retry,
+        // so a momentary lock would surface as SQLITE_BUSY. Let SQLite wait instead.
+        Scalar(connection, $"PRAGMA busy_timeout = {BusyTimeoutMs}");
         return connection;
     }
+
+    private const int BusyTimeoutMs = 5000;
 
     private static object? Scalar(SqliteConnection connection, string sql)
     {
