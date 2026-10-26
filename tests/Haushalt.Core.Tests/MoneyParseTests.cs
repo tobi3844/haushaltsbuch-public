@@ -55,3 +55,50 @@ public class MoneyParseTests
         Assert.Equal(cents, parsed);
     }
 }
+
+public class MoneyParseSignedTests
+{
+    [Theory]
+    [InlineData("12,50", 1250)]
+    [InlineData("-12,50", -1250)]
+    [InlineData("−12,50", -1250)] // typographic minus U+2212
+    [InlineData("- 12,50", -1250)]
+    [InlineData("  -1.234,56 € ", -123456)]
+    [InlineData("-12.5", -1250)]
+    [InlineData("-0", 0)]
+    [InlineData("0", 0)]
+    public void Parses_an_optional_leading_minus(string text, long expected)
+    {
+        Assert.True(Money.TryParseSigned(text, out var cents));
+        Assert.Equal(expected, cents);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("-")]
+    [InlineData("−")]
+    [InlineData("--5")]
+    [InlineData("-−5")]
+    [InlineData("+5")]
+    [InlineData("-+5")]
+    [InlineData("5-")]
+    [InlineData("-12,345")] // never rounded
+    [InlineData("-abc")]
+    public void Rejects_everything_else(string? text)
+    {
+        Assert.False(Money.TryParseSigned(text, out var cents));
+        Assert.Equal(0, cents);
+    }
+
+    [Theory]
+    [InlineData(-1_985_651)]
+    [InlineData(-1)]
+    [InlineData(123456)]
+    public void Formatted_value_parses_back(long cents)
+    {
+        Assert.True(Money.TryParseSigned(Money.Format(cents), out var parsed));
+        Assert.Equal(cents, parsed);
+    }
+}

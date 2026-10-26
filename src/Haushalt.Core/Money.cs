@@ -63,4 +63,23 @@ public static class Money
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
                && TryToCents(value, out cents);
     }
+
+    /// <summary>
+    /// Like <see cref="TryParse"/>, plus one optional leading minus ("-" or the typographic "−", U+2212),
+    /// optionally followed by spaces. For values that may be negative, such as an opening balance.
+    /// </summary>
+    public static bool TryParseSigned(string? text, out long cents)
+    {
+        cents = 0;
+        var s = text?.Trim() ?? "";
+        var negative = s.StartsWith('-') || s.StartsWith('−');
+        if (negative)
+            s = s[1..].TrimStart();
+
+        // TryParse rejects any further sign, so "--5" and "-+5" fail there.
+        if (!TryParse(s, out var magnitude))
+            return false;
+        cents = negative ? -magnitude : magnitude;
+        return true;
+    }
 }
