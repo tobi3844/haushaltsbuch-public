@@ -78,7 +78,10 @@ public sealed partial class OverviewViewModel : ViewModelBase
         var summary = await _reports.GetSummaryAsync(month);
         // Balances at the end of the shown month; for the running month this includes everything booked so far
         // and anything already entered for later days of the month.
-        var balances = await _reports.GetBalancesAsync(asOf: month.To);
+        // Archived accounts count towards the total; a non-zero rest is listed so the total stays explainable.
+        var balances = (await _reports.GetBalancesAsync(asOf: month.To, includeArchived: true))
+            .Where(b => !b.IsArchived || b.BalanceCents != 0)
+            .ToList();
         if (month != Month)
             return;   // user flipped months meanwhile
 
@@ -94,7 +97,7 @@ public sealed partial class OverviewViewModel : ViewModelBase
 
         Balances.Clear();
         foreach (var b in balances)
-            Balances.Add(new BalanceRow(b.Name, Money.Format(b.BalanceCents), b.BalanceCents < 0));
+            Balances.Add(new BalanceRow(b.IsArchived ? b.Name + " (archiviert)" : b.Name, Money.Format(b.BalanceCents), b.BalanceCents < 0));
         var total = balances.Sum(b => b.BalanceCents);
         TotalBalanceText = Money.Format(total);
         TotalBalanceColor = total >= 0 ? PositiveColor : NegativeColor;
@@ -117,7 +120,7 @@ public sealed partial class OverviewViewModel : ViewModelBase
                 t.Name,
                 Money.Format(t.AmountCents),
                 max > 0 ? (double)t.AmountCents / max : 0,   // bar length only, never used for money
-                sum > 0 ? $"{Math.Round(100m * t.AmountCents / sum)} %" : "",
+                sum > 0 ? $"{Math.Round(100m * t.AmountCents / sum, MidpointRounding.AwayFromZero)} %" : "",
                 Palette.ColorFor(t.CategoryId, t.Color)));
         }
     }

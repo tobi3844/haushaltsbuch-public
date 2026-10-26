@@ -148,7 +148,8 @@ public sealed partial class EntryViewModel : ViewModelBase, IQueryAttributable
 
     partial void OnAmountTextChanged(string value) => AmountRequired = false;
 
-    partial void OnPayeeChanged(string value) => _ = LookupPayeesAsync(value);
+    // RunAsync shows any failure; LookupPayeesAsync itself only absorbs its own cancellation.
+    partial void OnPayeeChanged(string value) => _ = RunAsync(() => LookupPayeesAsync(value));
 
     protected override async Task LoadAsync()
     {
