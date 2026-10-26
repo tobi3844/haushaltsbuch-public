@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             xmlns:core="clr-namespace:Haushalt.Core;assembly=Haushalt.Core"
+             x:Class="Haushalt.App.Views.CategoriesPage"
+             x:DataType="vm:CategoriesViewModel"
+             Title="Kategorien">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Neu" Command="{Binding AddCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="6" Padding="16,8,16,0">
+            <Button Text="Ausgaben" Style="{StaticResource Chip}"
+                    Command="{Binding SetKindCommand}" CommandParameter="{x:Static core:CategoryKind.Expense}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsExpenseKind}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="Einnahmen" Style="{StaticResource Chip}"
+                    Command="{Binding SetKindCommand}" CommandParameter="{x:Static core:CategoryKind.Income}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsIncomeKind}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Padding="16,4">
+            <Label Text="Archivierte anzeigen" VerticalOptions="Center" />
+            <Switch Grid.Column="1" IsToggled="{Binding ShowArchived}" OnColor="{StaticResource Primary}" />
+        </Grid>
+        <Label Grid.Row="2" Text="Lange drücken und ziehen zum Sortieren. Antippen zum Bearbeiten."
+               Style="{StaticResource Secondary}" Margin="16,0,16,4" />
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Categories}" SelectionMode="None"
+                        CanReorderItems="True" ReorderCompleted="OnReorderCompleted">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:CategoryRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="16,10" Opacity="{Binding Opacity}"
+                          BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource DarkBackground}}">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:CategoriesViewModel}}, x:DataType=vm:CategoriesViewModel}"
+                                CommandParameter="{Binding .}" />
+                        </Grid.GestureRecognizers>
+                        <Ellipse WidthRequest="20" HeightRequest="20" Fill="{Binding Color}" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding Name}" VerticalOptions="Center" />
+                        <Label Grid.Column="2" Text="{Binding StateText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

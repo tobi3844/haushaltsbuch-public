@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.AccountEditPage"
+             x:DataType="vm:AccountEditViewModel"
+             Title="Konto">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="6">
+            <Label Text="{Binding Title}" FontSize="20" FontAttributes="Bold" />
+
+            <Label Text="Name" Style="{StaticResource SectionHeader}" />
+            <Entry Text="{Binding Name}" Placeholder="z. B. Girokonto" Keyboard="Text" />
+
+            <Label Text="Art" Style="{StaticResource SectionHeader}" />
+            <Picker ItemsSource="{Binding TypeLabels}" SelectedIndex="{Binding TypeIndex}" />
+
+            <Label Text="Anfangssaldo in €" Style="{StaticResource SectionHeader}" />
+            <Entry Text="{Binding OpeningBalanceText}" Keyboard="Text" Placeholder="0,00" />
+            <Label Text="Darf negativ sein, z. B. -250,00 für eine Kreditkarte." Style="{StaticResource Secondary}" />
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                <Label Text="Standardkonto für neue Buchungen" VerticalOptions="Center" />
+                <Switch Grid.Column="1" IsToggled="{Binding IsDefault}" OnColor="{StaticResource Primary}" />
+            </Grid>
+
+            <Button Text="Speichern" Command="{Binding SaveCommand}" Margin="0,20,0,0" />
+            <Button Text="{Binding ArchiveButtonText}" Style="{StaticResource OutlineButton}"
+                    Command="{Binding ToggleArchivedCommand}" IsVisible="{Binding IsExisting}" />
+            <Button Text="Löschen" Style="{StaticResource DangerButton}"
+                    Command="{Binding DeleteCommand}" IsVisible="{Binding IsExisting}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

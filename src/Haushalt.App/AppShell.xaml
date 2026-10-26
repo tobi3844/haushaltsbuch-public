@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:Haushalt.App.Views"
+       x:Class="Haushalt.App.AppShell"
+       Shell.FlyoutBehavior="Disabled">
+
+    <!-- The entry tab comes first: the app opens with the keyboard on the amount field. -->
+    <TabBar>
+        <ShellContent Title="Erfassen" Route="entry" Icon="tab_add.png"
+                      ContentTemplate="{DataTemplate views:EntryPage}" />
+        <ShellContent Title="Buchungen" Route="transactions" Icon="tab_list.png"
+                      ContentTemplate="{DataTemplate views:TransactionListPage}" />
+        <ShellContent Title="Übersicht" Route="overview" Icon="tab_chart.png"
+                      ContentTemplate="{DataTemplate views:OverviewPage}" />
+        <ShellContent Title="Mehr" Route="more" Icon="tab_more.png"
+                      ContentTemplate="{DataTemplate views:MorePage}" />
+    </TabBar>
+</Shell>

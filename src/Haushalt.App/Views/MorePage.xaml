@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.MorePage"
+             x:DataType="vm:MoreViewModel"
+             Title="Mehr">
+
+    <VerticalStackLayout Padding="16" Spacing="10">
+        <Button Text="Konten" Style="{StaticResource OutlineButton}" Command="{Binding OpenCommand}" CommandParameter="accounts" />
+        <Button Text="Kategorien" Style="{StaticResource OutlineButton}" Command="{Binding OpenCommand}" CommandParameter="categories" />
+        <Button Text="Sicherung und Export" Style="{StaticResource OutlineButton}" Command="{Binding OpenCommand}" CommandParameter="backup" />
+        <Label Text="{Binding VersionText}" Style="{StaticResource Secondary}" HorizontalOptions="Center" Margin="0,24,0,0" />
+    </VerticalStackLayout>
+</ContentPage>

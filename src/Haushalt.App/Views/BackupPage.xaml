@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.BackupPage"
+             x:DataType="vm:BackupViewModel"
+             Title="Sicherung und Export">
+
+    <CollectionView ItemsSource="{Binding AutomaticBackups}" SelectionMode="None">
+        <CollectionView.Header>
+            <VerticalStackLayout Padding="16,8,16,0" Spacing="8">
+                <Label Text="Sicherung außerhalb des Geräts" Style="{StaticResource SectionHeader}" />
+                <Label Text="Schützt vor Verlust oder Defekt des Handys. Die Datei geht über „Teilen“ an ein Ziel deiner Wahl (PC, USB, Cloud-Ordner)."
+                       Style="{StaticResource Secondary}" />
+                <Label Text="{Binding LastExportText}" />
+                <Label Text="Ein neuer Export wird empfohlen." TextColor="{StaticResource Danger}" IsVisible="{Binding ExportRecommended}" />
+                <Button Text="Backup exportieren (.db)" Command="{Binding ExportBackupCommand}" />
+                <Button Text="Buchungen als CSV exportieren" Style="{StaticResource OutlineButton}" Command="{Binding ExportCsvCommand}" />
+
+                <Label Text="Wiederherstellen" Style="{StaticResource SectionHeader}" />
+                <Label Text="Ersetzt alle Daten. Der aktuelle Stand wird vorher automatisch gesichert."
+                       Style="{StaticResource Secondary}" />
+                <Button Text="Backup-Datei einspielen …" Style="{StaticResource DangerButton}" Command="{Binding RestoreFromFileCommand}" />
+
+                <Label Text="Automatische Sicherungen auf dem Gerät" Style="{StaticResource SectionHeader}" />
+                <Label Text="{Binding AutomaticText}" Style="{StaticResource Secondary}" />
+                <Label Text="Antippen, um einen Stand wiederherzustellen." Style="{StaticResource Secondary}" />
+            </VerticalStackLayout>
+        </CollectionView.Header>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="vm:BackupRow">
+                <VerticalStackLayout Padding="16,8">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Command="{Binding RestoreFromAutomaticCommand, Source={RelativeSource AncestorType={x:Type vm:BackupViewModel}}, x:DataType=vm:BackupViewModel}"
+                            CommandParameter="{Binding .}" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Label Text="{Binding DateText}" />
+                    <Label Text="{Binding ReasonText}" Style="{StaticResource Secondary}" />
+                </VerticalStackLayout>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentPage>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.OverviewPage"
+             x:DataType="vm:OverviewViewModel"
+             Title="Übersicht">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8,16,24" Spacing="4">
+
+            <!-- Reminder to take a backup off the device (core-api section 5) -->
+            <Border IsVisible="{Binding ExportRecommended}" StrokeShape="RoundRectangle 8" StrokeThickness="0" Padding="12"
+                    BackgroundColor="{AppThemeBinding Light=#FFF4D6, Dark=#4A3B12}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenBackupCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="{Binding ExportHint}" />
+            </Border>
+
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Text="◀" Style="{StaticResource Chip}" Command="{Binding PreviousMonthCommand}" />
+                <Label Grid.Column="1" Text="{Binding MonthTitle}" FontSize="20" FontAttributes="Bold"
+                       HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding CurrentMonthCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+                <Button Grid.Column="2" Text="▶" Style="{StaticResource Chip}" Command="{Binding NextMonthCommand}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" Margin="0,8,0,0">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ShowMonthCommand}" />
+                </Grid.GestureRecognizers>
+                <VerticalStackLayout>
+                    <Label Text="Einnahmen" Style="{StaticResource Secondary}" />
+                    <Label Text="{Binding IncomeText}" TextColor="{StaticResource Positive}" FontAttributes="Bold" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Ausgaben" Style="{StaticResource Secondary}" />
+                    <Label Text="{Binding ExpenseText}" TextColor="{StaticResource Danger}" FontAttributes="Bold" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="2">
+                    <Label Text="Saldo" Style="{StaticResource Secondary}" />
+                    <Label Text="{Binding NetText}" TextColor="{Binding NetColor}" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Label Text="Ausgaben nach Kategorie" Style="{StaticResource SectionHeader}" />
+            <Label Text="Keine Ausgaben in diesem Monat." IsVisible="{Binding HasNoExpenses}" Style="{StaticResource Secondary}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ExpenseBars}" Spacing="10">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CategoryBar">
+                        <VerticalStackLayout Spacing="2">
+                            <VerticalStackLayout.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding ShowCategoryCommand, Source={RelativeSource AncestorType={x:Type vm:OverviewViewModel}}, x:DataType=vm:OverviewViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </VerticalStackLayout.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Name}" LineBreakMode="TailTruncation" />
+                                <Label Grid.Column="1" Text="{Binding ShareText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                                <Label Grid.Column="2" Text="{Binding AmountText}" FontAttributes="Bold" />
+                            </Grid>
+                            <ProgressBar Progress="{Binding Fraction}" ProgressColor="{Binding Color}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="Einnahmen nach Kategorie" Style="{StaticResource SectionHeader}" IsVisible="{Binding HasIncomes}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding IncomeBars}" Spacing="10">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CategoryBar">
+                        <VerticalStackLayout Spacing="2">
+                            <VerticalStackLayout.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding ShowCategoryCommand, Source={RelativeSource AncestorType={x:Type vm:OverviewViewModel}}, x:DataType=vm:OverviewViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </VerticalStackLayout.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Name}" LineBreakMode="TailTruncation" />
+                                <Label Grid.Column="1" Text="{Binding ShareText}" Style="{StaticResource Secondary}" VerticalOptions="Center" />
+                                <Label Grid.Column="2" Text="{Binding AmountText}" FontAttributes="Bold" />
+                            </Grid>
+                            <ProgressBar Progress="{Binding Fraction}" ProgressColor="{Binding Color}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="{Binding BalanceTitle}" Style="{StaticResource SectionHeader}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Balances}" Spacing="6">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BalanceRow">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding Name}" />
+                            <Label Grid.Column="1" Text="{Binding AmountText}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsNegative}" Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <BoxView HeightRequest="1" Color="{StaticResource Gray300}" Margin="0,6" />
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Gesamt" FontAttributes="Bold" />
+                <Label Grid.Column="1" Text="{Binding TotalBalanceText}" TextColor="{Binding TotalBalanceColor}" FontAttributes="Bold" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

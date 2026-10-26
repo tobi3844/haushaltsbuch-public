@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.TransactionListPage"
+             x:DataType="vm:TransactionListViewModel"
+             Title="Buchungen">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <SearchBar Text="{Binding SearchText}" Placeholder="Betrag, Notiz, Empfänger, Tag" />
+
+        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Padding="12,0">
+            <HorizontalStackLayout Spacing="6">
+                <Button Style="{StaticResource Chip}" Text="{Binding PeriodFilterLabel, StringFormat='{0} ▾'}"
+                        Command="{Binding ChoosePeriodFilterCommand}" />
+                <Button Style="{StaticResource Chip}" Text="{Binding AccountFilterLabel, StringFormat='{0} ▾'}"
+                        Command="{Binding ChooseAccountFilterCommand}" />
+                <Button Style="{StaticResource Chip}" Text="{Binding CategoryFilterLabel, StringFormat='{0} ▾'}"
+                        Command="{Binding ChooseCategoryFilterCommand}" />
+                <Button Style="{StaticResource Chip}" Text="✕ Zurücksetzen" Command="{Binding ClearFiltersCommand}" />
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <Label Grid.Row="2" Text="{Binding CountText}" Style="{StaticResource Secondary}" Margin="16,6,16,2" />
+
+        <CollectionView Grid.Row="3" x:Name="List"
+                        ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None"
+                        RemainingItemsThreshold="30"
+                        RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+            <CollectionView.EmptyView>
+                <Label Text="Keine Buchungen gefunden." Style="{StaticResource Secondary}" HorizontalOptions="Center" Margin="0,40" />
+            </CollectionView.EmptyView>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="vm:TransactionGroup">
+                    <Label Text="{Binding Title}" Style="{StaticResource SectionHeader}" Margin="16,14,16,4" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:TransactionRowViewModel">
+                    <SwipeView>
+                        <!-- Swipe right: delete (with undo). Swipe left: edit. Tap: edit. -->
+                        <SwipeView.LeftItems>
+                            <SwipeItems Mode="Execute">
+                                <SwipeItem Text="Löschen" BackgroundColor="{StaticResource Danger}" Invoked="OnDeleteInvoked" />
+                            </SwipeItems>
+                        </SwipeView.LeftItems>
+                        <SwipeView.RightItems>
+                            <SwipeItems Mode="Execute">
+                                <SwipeItem Text="Bearbeiten" BackgroundColor="{StaticResource Primary}" Invoked="OnEditInvoked" />
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="16,8"
+                              BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource DarkBackground}}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:TransactionListViewModel}}, x:DataType=vm:TransactionListViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                            <Border WidthRequest="36" HeightRequest="36" StrokeShape="RoundRectangle 18" StrokeThickness="0"
+                                    BackgroundColor="{Binding BadgeColor}" VerticalOptions="Center">
+                                <Label Text="{Binding BadgeText}" TextColor="White" FontSize="12" FontAttributes="Bold"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding Title}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding DetailText}" IsVisible="{Binding HasDetail}" Style="{StaticResource Secondary}"
+                                       LineBreakMode="TailTruncation" />
+                                <Label Style="{StaticResource Secondary}" LineBreakMode="TailTruncation">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding DateText}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding AccountText}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="{Binding AmountText}" TextColor="{Binding AmountColor}"
+                                   FontAttributes="Bold" VerticalOptions="Center" />
+                        </Grid>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Border Grid.Row="3" Style="{StaticResource Snackbar}" IsVisible="{Binding HasSnackbar}">
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="{Binding SnackbarText}" TextColor="White" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                <Button Grid.Column="1" Text="RÜCKGÄNGIG" BackgroundColor="Transparent" TextColor="#8FD9B6"
+                        Command="{Binding UndoDeleteCommand}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

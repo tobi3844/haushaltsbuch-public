@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             x:Class="Haushalt.App.Views.CategoryEditPage"
+             x:DataType="vm:CategoryEditViewModel"
+             Title="Kategorie">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="6">
+            <Label Text="{Binding Title}" FontSize="20" FontAttributes="Bold" />
+
+            <Label Text="Name" Style="{StaticResource SectionHeader}" />
+            <Entry Text="{Binding Name}" Placeholder="z. B. Lebensmittel" Keyboard="Text" />
+
+            <Label Text="Farbe" Style="{StaticResource SectionHeader}" />
+            <FlexLayout BindableLayout.ItemsSource="{Binding Colors}" Wrap="Wrap" JustifyContent="Start">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ColorChoice">
+                        <Border WidthRequest="44" HeightRequest="44" Margin="4" StrokeShape="RoundRectangle 22"
+                                BackgroundColor="{Binding Color}" StrokeThickness="0">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark=White}" />
+                                    <Setter Property="StrokeThickness" Value="4" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding PickColorCommand, Source={RelativeSource AncestorType={x:Type vm:CategoryEditViewModel}}, x:DataType=vm:CategoryEditViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
+
+            <Button Text="Speichern" Command="{Binding SaveCommand}" Margin="0,20,0,0" />
+            <Button Text="{Binding ArchiveButtonText}" Style="{StaticResource OutlineButton}"
+                    Command="{Binding ToggleArchivedCommand}" IsVisible="{Binding IsExisting}" />
+            <Button Text="Löschen" Style="{StaticResource DangerButton}"
+                    Command="{Binding DeleteCommand}" IsVisible="{Binding IsExisting}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:Haushalt.App.Converters"
+             x:Class="Haushalt.App.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <Color x:Key="Primary">#1E6B52</Color>
+            <Color x:Key="PrimaryLight">#D5EDE4</Color>
+            <Color x:Key="PrimaryDarkSurface">#24453A</Color>
+            <Color x:Key="Danger">#B03A2E</Color>
+            <Color x:Key="Positive">#1E8449</Color>
+            <Color x:Key="Gray100">#F2F3F4</Color>
+            <Color x:Key="Gray300">#C9CDD1</Color>
+            <Color x:Key="Gray600">#5D6D7E</Color>
+            <Color x:Key="Gray900">#1B2631</Color>
+            <Color x:Key="DarkBackground">#121212</Color>
+            <Color x:Key="DarkSurface">#1F2326</Color>
+
+            <conv:DateOnlyToDateTimeConverter x:Key="DateOnlyToDateTime" />
+            <conv:InvertedBoolConverter x:Key="Not" />
+
+            <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark={StaticResource DarkBackground}}" />
+            </Style>
+
+            <Style TargetType="Label">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark=White}" />
+                <Setter Property="FontSize" Value="15" />
+            </Style>
+
+            <Style x:Key="Secondary" TargetType="Label">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
+                <Setter Property="FontSize" Value="13" />
+            </Style>
+
+            <Style x:Key="SectionHeader" TargetType="Label">
+                <Setter Property="TextColor" Value="{StaticResource Primary}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontAttributes" Value="Bold" />
+                <Setter Property="Margin" Value="0,16,0,4" />
+            </Style>
+
+            <Style TargetType="Entry">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark=White}" />
+                <Setter Property="PlaceholderColor" Value="{StaticResource Gray600}" />
+                <Setter Property="FontSize" Value="16" />
+            </Style>
+
+            <Style TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="14,8" />
+                <Setter Property="MinimumHeightRequest" Value="44" />
+            </Style>
+
+            <!-- Low-emphasis button: chips, filters, secondary actions. -->
+            <Style x:Key="Chip" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource DarkSurface}}" />
+                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark=White}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="CornerRadius" Value="18" />
+                <Setter Property="Padding" Value="12,4" />
+                <Setter Property="HeightRequest" Value="36" />
+                <Setter Property="MinimumHeightRequest" Value="36" />
+            </Style>
+
+            <Style x:Key="DangerButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+                <Setter Property="BorderWidth" Value="1" />
+            </Style>
+
+            <Style x:Key="OutlineButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="TextColor" Value="{StaticResource Primary}" />
+                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
+                <Setter Property="BorderWidth" Value="1" />
+            </Style>
+
+            <Style x:Key="Snackbar" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="#323232" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+                <Setter Property="Padding" Value="16,4,4,4" />
+                <Setter Property="Margin" Value="8" />
+                <Setter Property="VerticalOptions" Value="End" />
+            </Style>
+
+            <Style TargetType="Shell" ApplyToDerivedTypes="True">
+                <Setter Property="Shell.BackgroundColor" Value="{StaticResource Primary}" />
+                <Setter Property="Shell.ForegroundColor" Value="White" />
+                <Setter Property="Shell.TitleColor" Value="White" />
+                <Setter Property="Shell.TabBarBackgroundColor" Value="{AppThemeBinding Light=White, Dark={StaticResource DarkSurface}}" />
+                <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Primary}" />
+                <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource Primary}" />
+                <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource Gray600}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Haushalt.App.ViewModels"
+             xmlns:core="clr-namespace:Haushalt.Core;assembly=Haushalt.Core"
+             x:Class="Haushalt.App.Views.EntryPage"
+             x:DataType="vm:EntryViewModel"
+             Title="Buchung bearbeiten"
+             Shell.NavBarIsVisible="{Binding IsEditMode}">
+
+    <!-- Layout budget with the keyboard open (adjustResize): kind row, amount, chips, then the
+         tile grid takes what is left. The first two to three tile rows stay visible above the keyboard. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" Padding="12,8,12,0" RowSpacing="6">
+
+        <!-- Kind -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Text="Ausgabe" Style="{StaticResource Chip}"
+                    Command="{Binding SetKindCommand}" CommandParameter="{x:Static core:TransactionKind.Expense}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsExpense}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="Einnahme" Style="{StaticResource Chip}"
+                    Command="{Binding SetKindCommand}" CommandParameter="{x:Static core:TransactionKind.Income}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsIncome}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Positive}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="2" Text="Umbuchung" Style="{StaticResource Chip}"
+                    Command="{Binding SetKindCommand}" CommandParameter="{x:Static core:TransactionKind.Transfer}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsTransfer}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Gray600}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <!-- Amount: focused with the keyboard open whenever the screen shows (new booking) -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+            <Entry x:Name="AmountEntry"
+                   Text="{Binding AmountText}"
+                   Keyboard="Numeric"
+                   Placeholder="0,00"
+                   FontSize="40"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="End"
+                   ReturnType="Done"
+                   ClearButtonVisibility="Never" />
+            <Label Grid.Column="1" Text="€" FontSize="32" VerticalOptions="Center" Margin="6,0,4,0" />
+        </Grid>
+
+        <Label Grid.Row="2" Text="{Binding AmountError}" IsVisible="{Binding HasAmountError}"
+               TextColor="{StaticResource Danger}" FontSize="13" HorizontalTextAlignment="End" />
+
+        <!-- Optional details: each chip is one extra tap, never needed for a typical expense -->
+        <ScrollView Grid.Row="3" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout Spacing="6">
+                <Grid>
+                    <Button Style="{StaticResource Chip}" Text="{Binding DateLabel, StringFormat='📅 {0}'}" />
+                    <!-- Invisible picker on top of the chip: a tap on the chip opens the native date dialog. -->
+                    <DatePicker Opacity="0.01" Format="dd.MM.yyyy"
+                                Date="{Binding BookedOn, Converter={StaticResource DateOnlyToDateTime}}" />
+                </Grid>
+                <Button Style="{StaticResource Chip}" Text="{Binding AccountLabel, StringFormat='{0} ▾'}"
+                        Command="{Binding ChooseAccountCommand}" />
+                <Button Style="{StaticResource Chip}" Text="Notiz / Empfänger"
+                        Command="{Binding ToggleDetailsCommand}" IsVisible="{Binding IsNewMode}" />
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="4" IsVisible="{Binding ShowDetails}" Spacing="2">
+            <Entry Text="{Binding Payee}" Placeholder="Empfänger / Händler" Keyboard="Text" />
+            <ScrollView Orientation="Horizontal" IsVisible="{Binding HasPayeeSuggestions}" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding PayeeSuggestions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button Style="{StaticResource Chip}" Text="{Binding .}"
+                                    Command="{Binding PickPayeeCommand, Source={RelativeSource AncestorType={x:Type vm:EntryViewModel}}, x:DataType=vm:EntryViewModel}"
+                                    CommandParameter="{Binding .}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+            <Entry Text="{Binding Note}" Placeholder="Notiz" Keyboard="Text" />
+            <Entry Text="{Binding TagsText}" Placeholder="Tags, durch Komma getrennt" Keyboard="Text" />
+        </VerticalStackLayout>
+
+        <Label Grid.Row="5" Text="{Binding TileHeader}" Style="{StaticResource Secondary}" Margin="2,4,0,0" />
+
+        <!-- Category tiles (or target accounts for a transfer), most used first. -->
+        <CollectionView Grid.Row="6" ItemsSource="{Binding Tiles}" SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="4" HorizontalItemSpacing="6" VerticalItemSpacing="6" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.EmptyView>
+                <Label Text="Keine Kategorien vorhanden. Unter „Mehr“ anlegen." Style="{StaticResource Secondary}" Margin="4,12" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:EntryTile">
+                    <Border StrokeShape="RoundRectangle 12" StrokeThickness="0" Padding="2,8" HeightRequest="78"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource DarkSurface}}">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                <Setter Property="StrokeThickness" Value="3" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding TileTappedCommand, Source={RelativeSource AncestorType={x:Type vm:EntryViewModel}}, x:DataType=vm:EntryViewModel}"
+                                CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
+                            <Border WidthRequest="34" HeightRequest="34" StrokeShape="RoundRectangle 17" StrokeThickness="0"
+                                    BackgroundColor="{Binding Color}" HorizontalOptions="Center">
+                                <Label Text="{Binding Initials}" TextColor="White" FontSize="13" FontAttributes="Bold"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <Label Text="{Binding Name}" FontSize="12" MaxLines="2" LineBreakMode="TailTruncation"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Edit mode only -->
+        <Grid Grid.Row="7" ColumnDefinitions="*,*" ColumnSpacing="8" Padding="0,6,0,10" IsVisible="{Binding IsEditMode}">
+            <Button Text="Löschen" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}" />
+            <Button Grid.Column="1" Text="Speichern" Command="{Binding SaveCommand}" />
+        </Grid>
+
+        <!-- Snackbar with undo after a quick booking -->
+        <Border Grid.Row="6" Grid.RowSpan="2" Style="{StaticResource Snackbar}" IsVisible="{Binding HasSnackbar}">
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="{Binding SnackbarText}" TextColor="White" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                <Button Grid.Column="1" Text="RÜCKGÄNGIG" BackgroundColor="Transparent" TextColor="#8FD9B6"
+                        IsVisible="{Binding SnackbarCanUndo}" Command="{Binding UndoCommand}" />
+            </Grid>
+        </Border>
+
+        <ActivityIndicator Grid.Row="6" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center" VerticalOptions="Start" Color="{StaticResource Primary}" />
+    </Grid>
+</ContentPage>
