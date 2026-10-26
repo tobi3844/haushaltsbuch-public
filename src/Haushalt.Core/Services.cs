@@ -53,6 +53,9 @@ public interface IBackupService
     Task<string> CreateBackupAsync(string targetPath, CancellationToken ct = default);
     Task<string> CreateAutomaticBackupAsync(string reason, CancellationToken ct = default);
     IReadOnlyList<BackupFile> ListAutomaticBackups();
+    Task<BackupFile?> RunScheduledBackupAsync(CancellationToken ct = default);
+    Task<string> ExportBackupAsync(string targetPath, CancellationToken ct = default);
+    Task<BackupStatus> GetStatusAsync(CancellationToken ct = default);
     Task<RestoreResult> RestoreAsync(string sourcePath, CancellationToken ct = default);
     Task ExportCsvAsync(Stream target, Period? period = null, CancellationToken ct = default);
 }

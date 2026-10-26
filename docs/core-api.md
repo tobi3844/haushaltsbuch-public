@@ -4,7 +4,7 @@
 `Haushalt.App` baut. Eigentümer: Core-Agent. Änderungswünsche als Antrag in
 `docs/core-requests.md`.
 
-**Status: v0.2 (26.10.2026), vollständig implementiert und getestet.** Kennzeichnung je Abschnitt:
+**Status: v0.3 (26.10.2026), vollständig implementiert und getestet.** Kennzeichnung je Abschnitt:
 
 - **[stabil]**: ändert sich nur mit Eintrag im Änderungsprotokoll unten und
   Nachricht an den UI-Agent.
@@ -253,16 +253,25 @@ Task<IReadOnlyList<MonthTotals>> GetMonthlyTotalsAsync(Period range, long? accou
   Transfers zählen nie als Einnahme oder Ausgabe, auch nicht mit Kontofilter.
 - Gesamtsaldo = Summe der `BalanceCents`; Transfers heben sich dabei auf.
 
-### IBackupService [offen]
+### IBackupService [stabil]
 
 ```csharp
 Task<string> CreateBackupAsync(string targetPath);          // konsistente Kopie (SQLite-Backup-API), gibt Pfad zurück
-Task<string> CreateAutomaticBackupAsync(string reason);     // in das Backup-Verzeichnis, Name mit UTC-Zeitstempel
+Task<string> CreateAutomaticBackupAsync(string reason);     // ins Backup-Verzeichnis, danach Ausdünnung
 IReadOnlyList<BackupFile> ListAutomaticBackups();           // neueste zuerst
+Task<BackupFile?> RunScheduledBackupAsync();                // NEU 0.3: tägliche Sicherung, null wenn nicht fällig/unverändert
+Task<string> ExportBackupAsync(string targetPath);          // NEU 0.3: Sicherung zum Mitnehmen, merkt sich Zeitpunkt + Inhalt
+Task<BackupStatus> GetStatusAsync();                        // NEU 0.3
 Task<RestoreResult> RestoreAsync(string sourcePath);        // prüft, sichert vorher automatisch, spielt ein, migriert
 Task ExportCsvAsync(Stream target, Period? period = null);  // UTF-8 mit BOM, ';', de-DE-Zahlen
 
-public sealed record BackupFile(string Path, DateTime CreatedAtUtc, long SizeBytes);
+public sealed record BackupFile(string Path, DateTime CreatedAtUtc, long SizeBytes)
+{
+    string Reason { get; init; }   // NEU 0.3: "taeglich", "vor-restore", ...
+}
+public sealed record BackupStatus(                           // NEU 0.3
+    BackupFile? LatestAutomatic, int AutomaticCount, long AutomaticBytes,
+    DateTime? LastExportUtc, bool ExportRecommended, string SuggestedExportFileName);
 public sealed record RestoreResult(string SafetyBackupPath, int TransactionCount);
 ```
 
@@ -276,6 +285,43 @@ Android: Für Dateiauswahl/Teilen die Datei aus dem Picker-Stream zuerst in
 `FileSystem.CacheDirectory` kopieren und den Pfad übergeben. Stream-Overloads
 können auf Antrag dazukommen.
 
+#### Backup-Strategie [stabil]
+
+Zwei Ebenen, weil automatische Backups auf dem Gerät liegen und mit ihm
+verloren gehen (Deinstallation, Defekt, Verlust):
+
+1. **Automatisch auf dem Gerät** (Schutz vor Bedienfehlern, kaputten Restores):
+   - **Täglich:** Die App ruft `RunScheduledBackupAsync()` beim Start (nach
+     `MigrateAsync`) und bei Rückkehr in den Vordergrund auf. Es gibt höchstens
+     eine Tagessicherung pro lokalem Kalendertag. Ist der Inhalt byte-gleich
+     mit der neuesten Sicherung, wird keine angelegt. Der Aufruf ist billig
+     und darf im Hintergrund laufen.
+   - **Vor destruktiven Aktionen:** Restore sichert selbst (`vor-restore`).
+     Für künftige destruktive Aktionen gilt dasselbe mit Grund `vor-…`.
+   - **Ausdünnung** (`BackupRetention`, nach jeder automatischen Sicherung):
+     die 5 neuesten immer, je Tag die neueste der letzten 14 Tage, je Monat
+     die neueste der letzten 12 Monate, je Jahr die neueste für immer und
+     `vor-…`-Sicherungen 90 Tage. Bei ~2 MB je Datei bleibt das unter ~60 MB.
+2. **Export vom Gerät weg** (Schutz vor Geräteverlust, Voraussetzung für die
+   Phase-1-Abnahme „Restore auf frisch installiertem Gerät“):
+   - Die App bietet „Backup exportieren“: `ExportBackupAsync(Path.Combine(
+     FileSystem.CacheDirectory, status.SuggestedExportFileName))`, dann die
+     Datei über den Teilen-Dialog oder die Dateiauswahl an einen Ort außerhalb
+     der App geben (PC, USB, Nextcloud-Ordner usw.). Netzwerk macht nur das
+     Zielprogramm, nie die App.
+   - `GetStatusAsync().ExportRecommended` ist `true`, wenn Daten da sind und
+     noch nie exportiert wurde, oder wenn der letzte Export älter als 14 Tage
+     ist und sich die Daten seitdem geändert haben. Die Übersicht soll dann
+     einen Hinweis zeigen.
+   - Der Exportzeitpunkt wird beim Erzeugen der Datei gespeichert. Ob das
+     Teilen danach geklappt hat, kann die App nicht sicher wissen.
+   - Phase 3 ersetzt den manuellen Export durch ein automatisches Backup auf
+     den Heimserver.
+
+Hinweis für die App: Android-Auto-Backup (`android:allowBackup`) würde
+`AppDataDirectory` in die Google-Cloud kopieren. Ob das gewollt ist, entscheidet
+Tobias (Briefing: keine Cloud). Die Strategie oben setzt es nicht voraus.
+
 ## 6. Einrichtung (`Haushalt.Data`) [vorläufig]
 
 ```csharp
@@ -286,6 +332,9 @@ builder.Services.AddHaushaltData(
 
 // beim App-Start, vor dem ersten Service-Aufruf:
 await app.Services.GetRequiredService<HaushaltDatabase>().MigrateAsync();
+// danach, zusätzlich bei jeder Rückkehr in den Vordergrund. Darf die UI nicht blockieren,
+// Fehler aber nicht verschlucken (anzeigen bzw. protokollieren):
+await app.Services.GetRequiredService<IBackupService>().RunScheduledBackupAsync();
 ```
 
 Registriert: `HaushaltDatabase`, `IAccountService`, `ICategoryService`,
@@ -320,8 +369,8 @@ Präzisierungen aus der Implementierung (keine Signaturänderung):
   `NotFoundException`. Bei Kategorien führt eine Id anderer Art zu einer
   Validation-Exception.
 - `CategoryInput.Color` wird als `#RRGGBB` in Großbuchstaben gespeichert.
-- Automatische Backups heißen `haushalt-<yyyyMMdd-HHmmss UTC>-<grund>.db`
-  und werden **nicht** automatisch gelöscht (Aufbewahrung noch offen).
+- Automatische Backups heißen `haushalt-<yyyyMMdd-HHmmss UTC>-<grund>[_n].db`
+  und werden nach der Backup-Strategie (Abschnitt 5) ausgedünnt.
 - CSV-Spalten: `Datum;Art;Betrag;Konto;Gegenkonto;Kategorie;Tags;Empfänger;Notiz`,
   Datum `TT.MM.JJJJ`, Art `Ausgabe|Einnahme|Umbuchung`, Betrag positiv mit
   Dezimalkomma ohne Tausenderpunkt, Tags mit `, ` getrennt, aufsteigend nach
@@ -335,3 +384,4 @@ Präzisierungen aus der Implementierung (keine Signaturänderung):
 |---|---|---|
 | 26.10.2026 | 0.1 | Erster Entwurf |
 | 26.10.2026 | 0.2 | Implementiert. Nur Präzisierungen (siehe „Stand“), keine Signaturänderung gegenüber 0.1 |
+| 26.10.2026 | 0.3 | Backup-Strategie: `RunScheduledBackupAsync`, `ExportBackupAsync`, `GetStatusAsync`, `BackupStatus`, `BackupFile.Reason`, Ausdünnung. Nur Ergänzungen, bestehende Aufrufe bleiben gültig |

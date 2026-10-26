@@ -81,6 +81,18 @@ public sealed record TransactionFilter
     public int? Take { get; init; }
 }
 
-public sealed record BackupFile(string Path, DateTime CreatedAtUtc, long SizeBytes);
+public sealed record BackupFile(string Path, DateTime CreatedAtUtc, long SizeBytes)
+{
+    /// <summary>Slug from the file name, e.g. "taeglich" or "vor-restore".</summary>
+    public string Reason { get; init; } = "";
+}
+
+public sealed record BackupStatus(
+    BackupFile? LatestAutomatic,
+    int AutomaticCount,
+    long AutomaticBytes,
+    DateTime? LastExportUtc,
+    bool ExportRecommended,
+    string SuggestedExportFileName);
 
 public sealed record RestoreResult(string SafetyBackupPath, int TransactionCount);

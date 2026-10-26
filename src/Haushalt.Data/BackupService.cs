@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Haushalt.Core;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,8 @@ namespace Haushalt.Data;
 public sealed class BackupService(HaushaltDatabase database) : IBackupService
 {
     internal const string AutomaticPrefix = "haushalt-";
+    public const string DailyReason = "taeglich";
+    public const int ExportReminderDays = 14;
     private const string TimestampFormat = "yyyyMMdd-HHmmss";
     private static readonly byte[] SqliteHeader = "SQLite format 3\0"u8.ToArray();
     private static readonly string[] RequiredTables = ["__EFMigrationsHistory", "accounts", "categories", "transactions"];
@@ -35,16 +39,146 @@ public sealed class BackupService(HaushaltDatabase database) : IBackupService
         return Task.FromResult(target);
     }
 
-    public Task<string> CreateAutomaticBackupAsync(string reason, CancellationToken ct = default)
+    public async Task<string> CreateAutomaticBackupAsync(string reason, CancellationToken ct = default)
+    {
+        var path = await CreateAutomaticCoreAsync(reason, ct);
+        ApplyRetention();
+        return path;
+    }
+
+    /// <summary>
+    /// Daily backup: at most one per local day, and none if the data is byte-identical to the newest automatic backup.
+    /// Call at app start and when the app returns to the foreground.
+    /// </summary>
+    public async Task<BackupFile?> RunScheduledBackupAsync(CancellationToken ct = default)
+    {
+        if (!File.Exists(database.DatabasePath))
+            return null;
+
+        var existing = ListAutomaticBackups();
+        var today = database.Today;
+        if (existing.Any(b => b.Reason == DailyReason && LocalDate(b.CreatedAtUtc) == today))
+            return null;
+
+        var path = await CreateAutomaticCoreAsync(DailyReason, ct);
+        if (existing.FirstOrDefault() is { } newest && Hash(newest.Path) == Hash(path))
+        {
+            File.Delete(path);
+            path = null;
+        }
+
+        ApplyRetention();
+        return path is null ? null : ListAutomaticBackups().Single(b => b.Path == path);
+    }
+
+    /// <summary>Backup meant to leave the device (share, USB, PC). Remembers when and what was exported.</summary>
+    public async Task<string> ExportBackupAsync(string targetPath, CancellationToken ct = default)
+    {
+        var path = await CreateBackupAsync(targetPath, ct);
+        Directory.CreateDirectory(database.BackupDirectory);
+        var state = new ExportState(database.UtcNow, Hash(path));
+        await File.WriteAllTextAsync(ExportStatePath, JsonSerializer.Serialize(state), ct);
+        return path;
+    }
+
+    public async Task<BackupStatus> GetStatusAsync(CancellationToken ct = default)
+    {
+        var backups = ListAutomaticBackups();
+        var export = ReadExportState();
+        return new BackupStatus(
+            backups.FirstOrDefault(),
+            backups.Count,
+            backups.Sum(b => b.SizeBytes),
+            export?.LastExportUtc,
+            await IsExportRecommendedAsync(export, ct),
+            $"Haushaltsbuch-{database.Today:yyyy-MM-dd}.db");
+    }
+
+    /// <summary>
+    /// Automatic backups live on the device and die with it. Recommend an export when there is data that was never
+    /// exported, or when the last export is older than <see cref="ExportReminderDays"/> days and the data changed since.
+    /// </summary>
+    private async Task<bool> IsExportRecommendedAsync(ExportState? export, CancellationToken ct)
+    {
+        if (!File.Exists(database.DatabasePath))
+            return false;
+        await using (var db = database.CreateContext())
+        {
+            if (!await db.Accounts.AnyAsync(ct) && !await db.Transactions.AnyAsync(ct))
+                return false;
+        }
+
+        if (export is null)
+            return true;
+        if (database.UtcNow - export.LastExportUtc < TimeSpan.FromDays(ExportReminderDays))
+            return false;
+
+        var snapshot = Path.Combine(database.BackupDirectory, "status-snapshot.tmp");
+        try
+        {
+            await CreateBackupAsync(snapshot, ct);
+            return Hash(snapshot) != export.Sha256;
+        }
+        finally
+        {
+            File.Delete(snapshot);
+        }
+    }
+
+    private Task<string> CreateAutomaticCoreAsync(string reason, CancellationToken ct)
     {
         Directory.CreateDirectory(database.BackupDirectory);
         var stamp = database.UtcNow.ToString(TimestampFormat, CultureInfo.InvariantCulture);
         var slug = Slug(reason);
         var path = Path.Combine(database.BackupDirectory, $"{AutomaticPrefix}{stamp}-{slug}.db");
+        // Slugs never contain '_', so the collision counter stays separable from the reason.
         for (var n = 2; File.Exists(path); n++)
-            path = Path.Combine(database.BackupDirectory, $"{AutomaticPrefix}{stamp}-{slug}-{n}.db");
+            path = Path.Combine(database.BackupDirectory, $"{AutomaticPrefix}{stamp}-{slug}_{n}.db");
         return CreateBackupAsync(path, ct);
     }
+
+    private void ApplyRetention()
+    {
+        foreach (var backup in BackupRetention.SelectForDeletion(ListAutomaticBackups(), database.UtcNow, database.Clock.LocalTimeZone))
+        {
+            try
+            {
+                File.Delete(backup.Path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Pruning is housekeeping: a locked old backup must not fail the new one. The next run retries.
+            }
+        }
+    }
+
+    private DateOnly LocalDate(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, database.Clock.LocalTimeZone));
+
+    private string ExportStatePath => Path.Combine(database.BackupDirectory, "export-state.json");
+
+    private ExportState? ReadExportState()
+    {
+        if (!File.Exists(ExportStatePath))
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize<ExportState>(File.ReadAllText(ExportStatePath));
+        }
+        catch (JsonException)
+        {
+            // A corrupt state file only means "no export known", which errs on the side of reminding.
+            return null;
+        }
+    }
+
+    private static string Hash(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    private sealed record ExportState(DateTime LastExportUtc, string Sha256);
 
     public IReadOnlyList<BackupFile> ListAutomaticBackups()
     {
@@ -60,7 +194,9 @@ public sealed class BackupService(HaushaltDatabase database) : IBackupService
                                   CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var stamp)
                     ? stamp
                     : File.GetLastWriteTimeUtc(path);
-                return new BackupFile(path, DateTime.SpecifyKind(created, DateTimeKind.Utc), new FileInfo(path).Length);
+                var reasonStart = AutomaticPrefix.Length + TimestampFormat.Length + 1;
+                var reason = name.Length > reasonStart + ".db".Length ? name[reasonStart..^".db".Length].Split('_')[0] : "";
+                return new BackupFile(path, DateTime.SpecifyKind(created, DateTimeKind.Utc), new FileInfo(path).Length) { Reason = reason };
             })
             .OrderByDescending(b => b.CreatedAtUtc)
             .ThenByDescending(b => b.Path, StringComparer.Ordinal)

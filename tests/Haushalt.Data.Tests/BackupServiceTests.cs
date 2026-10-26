@@ -104,7 +104,7 @@ public class BackupServiceTests : IDisposable
         var third = await _t.Backups.CreateAutomaticBackupAsync("manuell");
 
         Assert.EndsWith("haushalt-20261026-120000-vor-import.db", first);
-        Assert.EndsWith("haushalt-20261026-120000-vor-import-2.db", second);
+        Assert.EndsWith("haushalt-20261026-120000-vor-import_2.db", second);
         var list = _t.Backups.ListAutomaticBackups();
         Assert.Equal(third, list[0].Path);
         Assert.Equal(new DateTime(2026, 10, 26, 12, 1, 0, DateTimeKind.Utc), list[0].CreatedAtUtc);
