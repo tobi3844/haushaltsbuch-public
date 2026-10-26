@@ -4,7 +4,7 @@
 `Haushalt.App` baut. Eigentümer: Core-Agent. Änderungswünsche als Antrag in
 `docs/core-requests.md`.
 
-**Status: Entwurf v0.1 (26.10.2026).** Kennzeichnung je Abschnitt:
+**Status: v0.2 (26.10.2026), vollständig implementiert und getestet.** Kennzeichnung je Abschnitt:
 
 - **[stabil]**: ändert sich nur mit Eintrag im Änderungsprotokoll unten und
   Nachricht an den UI-Agent.
@@ -305,10 +305,33 @@ Kategorien (läuft über `mapping.json` beim Import), „Alle Daten löschen“.
 
 | Teil | Status |
 |---|---|
-| Abschnitte 1–6 | spezifiziert, Implementierung läuft |
+| Abschnitte 1–6 | implementiert in `Haushalt.Core` / `Haushalt.Data`, Tests in `tests/Haushalt.Core.Tests` und `tests/Haushalt.Data.Tests` |
+| Gegenprobe Echtdaten | Salden und Jahressummen auf einer Kopie von `data/haushalt.db` stimmen auf den Cent mit `docs/abgleich.md` |
+
+Präzisierungen aus der Implementierung (keine Signaturänderung):
+
+- `GetSummaryAsync`: Einnahmen/Ausgaben ohne Kategorie (von den Services nicht
+  erzeugbar, nur durch Fremddaten möglich) erscheinen als
+  `CategoryTotal` mit `CategoryId == ReportService.UncategorizedId` (0) und
+  Name „Ohne Kategorie“, damit die Summen nie still Zeilen verlieren.
+- `GetMonthlyTotalsAsync`: Liefert jeden Monat, den `range` berührt. Gezählt
+  werden nur Tage innerhalb von `range`.
+- `ReorderAsync`: Doppelte Id → `ValidationFailedException`, unbekannte Id →
+  `NotFoundException`. Bei Kategorien führt eine Id anderer Art zu einer
+  Validation-Exception.
+- `CategoryInput.Color` wird als `#RRGGBB` in Großbuchstaben gespeichert.
+- Automatische Backups heißen `haushalt-<yyyyMMdd-HHmmss UTC>-<grund>.db`
+  und werden **nicht** automatisch gelöscht (Aufbewahrung noch offen).
+- CSV-Spalten: `Datum;Art;Betrag;Konto;Gegenkonto;Kategorie;Tags;Empfänger;Notiz`,
+  Datum `TT.MM.JJJJ`, Art `Ausgabe|Einnahme|Umbuchung`, Betrag positiv mit
+  Dezimalkomma ohne Tausenderpunkt, Tags mit `, ` getrennt, aufsteigend nach
+  Datum, Zeilenende CRLF.
+- `HaushaltDatabase` bekommt den `TimeProvider` aus DI. Wer vorher einen eigenen
+  `TimeProvider` registriert (Tests), überschreibt `TimeProvider.System`.
 
 ## Änderungsprotokoll
 
 | Datum | Version | Änderung |
 |---|---|---|
 | 26.10.2026 | 0.1 | Erster Entwurf |
+| 26.10.2026 | 0.2 | Implementiert. Nur Präzisierungen (siehe „Stand“), keine Signaturänderung gegenüber 0.1 |
