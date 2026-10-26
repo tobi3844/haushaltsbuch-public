@@ -87,8 +87,8 @@ public sealed partial class BackupViewModel(
     [RelayCommand]
     private async Task RestoreFromAutomaticAsync(BackupRow row)
     {
-        // Work on a copy: the restore writes a safety backup first, and the following clean-up
-        // of old automatic backups could otherwise remove the very file being restored.
+        // Work on a temporary copy like a picked file, so RestoreAsync below can always delete
+        // its input afterwards without touching the automatic backup itself.
         var copy = Path.Combine(files.CacheDirectory, "restore-" + Guid.NewGuid().ToString("N") + ".db");
         if (!await RunAsync(() => Task.Run(() => File.Copy(row.Path, copy))))
             return;
