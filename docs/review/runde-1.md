@@ -50,3 +50,4 @@ Bedienbarkeit auf dem Gerät kann ich nicht prüfen.
   schlug in einem von 14 vollen Läufen fehl, ohne erfasste Fehlermeldung, und war danach nicht reproduzierbar
   (5/5 einzeln, 8/8 voll). Die Ursache ist unbelegt. Ein Kandidat ist das bewusst geschluckte
   `IOException` beim Löschen in `BackupService.ApplyRetention`.
+- feat/app 3579c7f: Die Basis ist 628bb7d. Der App-Inhalt ist identisch mit bdd6659, außerhalb der App gibt es keine Änderungen. Android-Build selbst geprüft: 0 Fehler, 0 Warnungen. **Freigegeben** (Code und Review; die Abnahme auf dem Gerät steht aus).
