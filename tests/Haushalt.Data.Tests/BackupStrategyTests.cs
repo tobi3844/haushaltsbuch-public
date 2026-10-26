@@ -54,6 +54,30 @@ public class BackupStrategyTests : IDisposable
     }
 
     [Fact]
+    public async Task Restore_from_an_automatic_backup_that_the_retention_would_prune_succeeds()
+    {
+        // Five backups on one day: the oldest survives only through the "5 newest" rule,
+        // so the pre-restore safety backup pushes it out (request R1).
+        await Change(111);
+        var source = await _t.Backups.CreateAutomaticBackupAsync("manuell");
+        for (var i = 0; i < 4; i++)
+        {
+            _t.Clock.Now = _t.Clock.Now.AddMinutes(1);
+            await Change();
+            await _t.Backups.CreateAutomaticBackupAsync("manuell");
+        }
+
+        _t.Clock.Now = _t.Clock.Now.AddMinutes(1);
+        var result = await _t.Backups.RestoreAsync(source);
+
+        Assert.Equal(1, result.TransactionCount);
+        Assert.Equal(111, (await _t.Transactions.QueryAsync(new TransactionFilter())).Single().AmountCents);
+        Assert.True(File.Exists(result.SafetyBackupPath));
+        // Retention still runs, just after the restore: the source is now outside every rule.
+        Assert.False(File.Exists(source));
+    }
+
+    [Fact]
     public async Task Missing_database_is_not_backed_up()
     {
         var empty = new HaushaltDatabase(_t.PathFor("nie-angelegt.db"), _t.PathFor("bk"), _t.Clock);

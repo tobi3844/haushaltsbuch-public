@@ -214,7 +214,8 @@ public sealed class BackupService(HaushaltDatabase database) : IBackupService
         // Destructive action: always keep the current state first (briefing section 5).
         if (!File.Exists(database.DatabasePath))
             await database.MigrateAsync(ct);
-        var safety = await CreateAutomaticBackupAsync("vor-restore", ct);
+        // No retention yet: the source may itself be an automatic backup that pruning would delete (R1).
+        var safety = await CreateAutomaticCoreAsync(BackupRetention.SafetyPrefix + "restore", ct);
 
         HaushaltDatabase.ReleaseConnections();
         using (var from = Open(source, readOnly: true))
@@ -224,6 +225,7 @@ public sealed class BackupService(HaushaltDatabase database) : IBackupService
 
         // Older backups are brought up to the current schema.
         await database.MigrateAsync(ct);
+        ApplyRetention();
 
         await using var db = database.CreateContext();
         var count = await TransactionQueries.Live(db).CountAsync(ct);
