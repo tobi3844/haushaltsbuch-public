@@ -34,3 +34,10 @@ Bedienbarkeit auf dem Gerät kann ich nicht prüfen.
   verschwindet still aus der Summe. Entweder mitzählen oder in der UI ausweisen.
 - **U4 — nicht blockierend.** Anteil in Prozent (`OverviewViewModel.Fill`) nutzt
   `Math.Round` mit Banker's Rounding, ohne Test. Betrifft nur die Anzeige, nicht die Beträge.
+
+## Nachprüfung feat/app 8becb8d
+
+- U1: offen, wartet auf Core-Antrag R2 (`Money.TryParseSigned`). Die Übergangslösung lehnt "-" jetzt ab, das leere Feld ist ausdrücklich 0.
+- U2: behoben (`OnPayeeChanged` läuft über `RunAsync`).
+- U3: behoben (archivierte Konten zählen; ein Restsaldo ungleich 0 wird ausgewiesen).
+- U4: behoben (`MidpointRounding.AwayFromZero`), ohne Test, weil die App nicht testbar ist (siehe U1).
