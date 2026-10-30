@@ -72,3 +72,7 @@ committet.
 
 - `data/` ist für lokale Daten (Excel-Export, `haushalt.db`, Backups) und wird
   bis auf `.gitkeep` nicht versioniert. Keine Finanzdaten committen.
+
+## Datenschutz
+
+- Datenklassen und lokal/Cloud: siehe AI-ROUTING.md im Repo ki-leitstand (Rot nie in Prompts, Gelb nur maskiert, z. B. mit herdr-mask). Kontoauszüge und Finanzdaten sind Rot.
