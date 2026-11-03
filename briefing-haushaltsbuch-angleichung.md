@@ -8,38 +8,44 @@ workspace: haushaltsbuch-angleichung
 data:
   class: rot
   route: cloud
+  ausnahme: A-1
 budget:
   total_pct: 69
   models: {koordinator: opus, umsetzung: sonnet, review: opus}
 capabilities:
   ha: none
   internet: research
-  ports: []
+  ports: []   # keine neuen eingehenden Ports am PC; adb-Port am Handy siehe hardware und §5
   secrets: []
   admin_steps:
     - "WLAN-Debugging am Handy einschalten und mit dem PC koppeln (Pairing-Code)"
     - "Nur falls der Emulator nötig wird (D1): Windows-Hypervisor-Plattform aktivieren (Neustart)"
   hardware:
-    - "Tobias' Android-Handy mit Alt-App und neuer App (adb über WLAN)"
+    - "Tobias' Android-Handy mit Alt-App und neuer App (adb über WLAN). Dienst/Port: Das Handy öffnet bei eingeschaltetem WLAN-Debugging einen adb-Port im WLAN (dynamisch, vom System vergeben, nur Kopplung mit diesem PC). Kein Port am PC, keine Firewall-Regel nötig; Restrisiko in §5"
     - "Optional: Android-Emulator für schreibende Abläufe in der Alt-App (D1)"
   external_services: []
 tobias_tasks:
   - {phase: 0, where: handy, what: "Fehlerliste der neuen App als Stichpunkte"}
   - {phase: 1, where: handy, what: "Automatische Updates der Alt-App im Play Store abschalten"}
+  - {phase: 1, where: handy, what: "Backup der Alt-App ziehen (App-Funktion, vor Phase 2), selbst aufbewahren"}
   - {phase: 1, where: handy, what: "WLAN-Debugging koppeln; Geräte-Kennung in die lokale Gerätedatei eintragen lassen"}
   - {phase: 1, where: pc, what: "Frischen Excel-Export der Alt-App nach data/ legen, Haushalt.Import ausführen"}
   - {phase: 1, where: handy, what: "Erzeugte haushalt.db aufs Handy kopieren und per Restore in die Testvariante einspielen"}
+  - {phase: 1, where: handy, what: "Sichtprüfung: echte neue App läuft unverändert neben der Testvariante"}
   - {phase: 1, where: pc, what: "Falls nötig: Emulator einrichten, Alt-App mit Testkonto installieren (D1)"}
   - {phase: 2, where: handy, what: "Erfassungsfenster: Handy entsperrt, WLAN-Debugging an, dabei sein"}
   - {phase: 2, where: handy, what: "Schreibende Abläufe der Alt-App einmal selbst vorführen, Agent nimmt auf"}
   - {phase: 2, where: handy, what: "Feature-Vorschläge entscheiden: behalten, vereinfachen, weglassen"}
   - {phase: 3, where: handy, what: "Testfenster für Vergleiche, Bestätigung je Kern-Screen"}
-  - {phase: 4, where: pc, what: "Ende der Ausnahme A-1 bestätigen: local/capture gelöscht"}
+  - {phase: 4, where: pc, what: "Ende der Ausnahme A-1: local/capture, local/logs und Ablage-Liste gelöscht, Sitzungsprotokolle der Erfassungssitzungen gelöscht (D10), bestätigen"}
+  - {phase: 5, where: pc, what: "Release-APK mit dem bestehenden Keystore signieren (Keystore nie im Repo)"}
   - {phase: 5, where: handy, what: "Backup der echten App ziehen, Release-Update selbst installieren, Parallelbetrieb"}
 approvals: [annahme, phase-0, phase-1, phase-2, phase-3, phase-4, phase-5, push]
 abort_if:
   - "Echte Daten (Bild, Dump, Beträge, Namen) in einer versionierten Datei oder im Commit-Diff"
   - "Echte Daten würden in Push-Text, HA, Leitstand-Bericht oder Logs außerhalb des Projekts landen"
+  - "Ein Log oder Sitzungsprotokoll mit Bild-/Dump-Inhalten würde außerhalb des lokalen Sitzungsordners und von local/ abgelegt, kopiert oder weitergegeben (D7)"
+  - "Mehr als drei Agenten gleichzeitig, oder ein Agent schreibt außerhalb seiner Zuständigkeit (§7)"
   - "Weitergabe von Bildern oder Dumps an einen anderen Dienst als die Claude-Sitzungen dieses Projekts"
   - "Eine Backup-Datei, ein Secret oder ein Kontozugang würde gelesen oder in einen Prompt kommen"
   - "Ein Ablauf würde Daten der Alt-App oder der echten neuen App auf dem Handy verändern"
@@ -52,9 +58,11 @@ abort_if:
 
 # Haushaltsbuch: Bedienung an die bisherige App angleichen
 
-Revision 2 · 03.11.2026 · Änderungen gegenüber Revision 1: Ausnahme A-1 statt Demo-Daten,
-Antworten F1–F10 eingearbeitet (Funktionsbewertung D12, Bibliotheken D11), Datenbereinigung
-im Repo erledigt. Das Feld `briefing` im Kopf ist die Formatversion der Vorlage (1).
+Revision 3 · 04.11.2026 · Änderungen gegenüber Revision 2 (nach Prüfbericht): Kopf-Feld
+`ausnahme: A-1`, Logs und Sitzungsprotokolle (D7, D10), Ablage der Betragsliste (D7), höchstens
+drei Agenten gleichzeitig und eindeutige Schreibrechte (§7), adb-Port am Handy, ergänzte
+Aufgaben für Tobias. Revision 2 (03.11.2026): Ausnahme A-1 statt Demo-Daten, Antworten F1–F10
+eingearbeitet, Datenbereinigung im Repo erledigt. Das Feld `briefing` im Kopf ist die Formatversion der Vorlage (1).
 
 ## 1. Ziel und Nutzen
 
@@ -79,8 +87,10 @@ Fremdwährungen). Hauptfunktionen haben Vorrang.
 entschieden von Tobias am 03.11.2026. Erlaubt sind Bildschirmfotos und UI-Dumps der Alt-App
 und der neuen App mit echten Finanzdaten, nur an die Claude-Sitzungen dieses Projekts,
 befristet bis zum Abschluss der Angleichungs-Phasen (Phase 4). Der Kopf deklariert deshalb ehrlich
-`data.class: rot` und `data.route: cloud`. Die Vorprüfung meldet dafür `C_rot_cloud` (rot).
-Das ist gewollt: Tobias nimmt dieses Briefing von Hand an.
+`data.class: rot` und `data.route: cloud` und nennt die Ausnahme im Kopf (`data.ausnahme: A-1`).
+Die Vorprüfung erkennt sie darüber (`C_ausnahme`, Hinweis statt Blocker). Die Annahme erfolgt
+weiterhin von Hand durch Tobias; die Verbote der Ausnahme (Ablage, Logs, Weitergabe, Frist)
+sind in D7, D9, D10, §5 und `abort_if` als Regeln umgesetzt.
 
 ## 2. Nicht-Ziele
 
@@ -97,7 +107,8 @@ Das ist gewollt: Tobias nimmt dieses Briefing von Hand an.
 
 ## 3. Ausgangslage
 
-- Repo `<PROJEKTE>\Haushaltsbuch` (privat auf GitHub). Code und App der Version 1 liegen im
+- Repo `<PROJEKTE>\Haushaltsbuch` (privat auf GitHub, bestehendes Repo, Weiterverwendung gewollt;
+  der Workspace `haushaltsbuch-angleichung` ist neu, Freiheit prüft die Annahme). Code und App der Version 1 liegen im
   Worktree `<PROJEKTE>\Haushaltsbuch-app` (Branch `feat/app`, auch in `master`). Weitere
   Branches: `core/phase-1`, `review/phase1` (Worktree `Haushaltsbuch-review`).
 - Projekte: `Haushalt.Core` (Domäne, Salden), `Haushalt.Data` (EF Core, SQLite, Migrations),
@@ -131,7 +142,7 @@ Schreibende Abläufe der Alt-App: Tobias führt sie einmal vor, der Agent nimmt 
 zwischen den Schritten auf; oder auf einem Emulator mit Testdaten, wenn das sinnvoll oder
 nötig ist (z. B. viele Varianten eines Dialogs). Den Emulator schlägt der Koordinator vor,
 Tobias richtet ihn ein.
-Verworfen: Erfassung nur mit Demo-Daten (aufwändiger, durch A-1 nicht mehr nötig).
+Verworfen: Erfassung nur mit Demo-Daten oder nur auf dem Emulator (aufwändiger, bildet Tobias' reale Datenfülle nicht ab, durch A-1 nicht mehr nötig).
 
 **D2 – Testvariante der neuen App.** Build-Konfiguration `Demo` mit ApplicationId
 `de.tobias.haushaltsbuch.demo` und eigener Datenbank, neben der echten App installiert, die
@@ -176,6 +187,18 @@ lokaler Prüfschritt `tools/geraet/ablage-pruefen.ps1` läuft vor jedem Commit: 
 aus `local/`, keine PNG/XML-Dumps außerhalb, keine Treffer gegen eine aus `local/capture`
 gewonnene Liste der echten Beträge und Texte. Reviewer prüft Diffs zusätzlich.
 
+*Betragsliste:* Der Erfasser leitet die Liste aus `local/capture/` ab und legt sie ausschließlich
+unter `local/ablage-liste.txt` ab (nur dort, nie in versionierten Dateien, Berichten oder
+`docs/`). `ablage-pruefen.ps1` liest sie lokal und meldet bei Treffern nur Datei und Zeile,
+nie den Wert. Die Liste wird mit `local/capture/` gelöscht (D10).
+
+*Logs und Sitzungsprotokolle:* Sitzungsprotokolle der Claude-Sitzungen des Projekts bleiben im
+lokalen Sitzungsordner des Clients auf dem PC; sie werden nicht kopiert, versioniert oder
+weitergegeben. Werkzeug-Logs (`tools/geraet/`) liegen nur in `local/logs/` und enthalten keine
+Bildinhalte, nur Befehl, Rolle, Zeit und Ergebnis. Bridge- und Workflow-Logs bekommen nur
+Status und Zähler (D9). Arbeit, bei der Bilder/Dumps gelesen werden, läuft in eigenen Sitzungen
+von Erfasser und Umsetzern, damit diese bei D10 gezielt gelöscht werden können.
+
 **D8 – Vergleich in drei Ebenen.** Je Screen:
 1. *Struktur* aus dem uiautomator-XML: Elementtypen, Texte, Reihenfolge, Bounds normiert auf
    den Bildschirm (Toleranz ±8 dp). Werkzeug `tools/vergleich` (Konsolenprojekt, nur BCL).
@@ -192,19 +215,23 @@ Klasse A (Funktion, Navigation, Datenbestand, fehlende Elemente) und Klasse B (O
 Workflow, HA und Leitstand bekommen nur Status, Zähler und Screen-Namen, keine Beträge, Namen
 oder Bilder. Der Leitstand ist derzeit nicht aktiv; wird er aktiviert, gilt dasselbe.
 
-**D10 – Ende der Ausnahme.** Mit der Abnahme von Phase 4 endet A-1. Dann wird `local/capture/`
-gelöscht, und Phase 5 arbeitet ohne Aufnahmen echter Daten (nur Tests, Testvariante mit
+**D10 – Ende der Ausnahme.** Mit der Abnahme von Phase 4 endet A-1. Dann werden `local/capture/`, `local/logs/`
+und `local/ablage-liste.txt` gelöscht und die lokalen Sitzungsprotokolle der Erfassungs- und
+Umsetzungssitzungen von Tobias entfernt. Was die Claude-Dienste selbst zu Sitzungen
+speichern, liegt außerhalb dieses Projekts und ist das Restrisiko der Ausnahme (§5). Phase 5 arbeitet ohne Aufnahmen echter Daten (nur Tests, Testvariante mit
 synthetischen Daten, Tobias' Bestätigung).
 
 **D11 – Abhängigkeiten.** Neue Bibliotheken sind erlaubt, wenn sie kostenlos nutzbar und frei
 lizenziert sind (z. B. MIT, Apache 2.0, BSD; etwa LiveCharts2 für Diagramme). Jede neue
 Bibliothek wird mit Name, Version, Lizenz und Zweck in `docs/angleichung/abhaengigkeiten.md`
-eingetragen und vom Reviewer geprüft. Kein Telemetrie-, Werbe- oder Netzwerk-Paket (Guardrails
+eingetragen und vom Reviewer geprüft. Eintragen darf nur der Koordinator (Umsetzer melden
+Name, Version, Lizenz und Zweck in ihrem Bericht). Kein Telemetrie-, Werbe- oder Netzwerk-Paket (Guardrails
 des alten Briefings gelten weiter).
 
 **D12 – Funktionsbewertung vor der Angleichung.** Nach der Erfassung bewertet der Koordinator
 jede Funktion der Alt-App: Nutzung (Hauptfunktion, gelegentlich, selten), Mehrwert für
-Tobias, Aufwand, Risiko. Ergebnis `docs/soll/funktionen.md` mit Vorschlag je Funktion
+Tobias, Aufwand, Risiko. Ergebnis `docs/soll/funktionen.md` (nur der Koordinator schreibt diese Datei; der Erfasser
+liefert die Funktionsliste als Rohmaterial in `docs/soll/<screen>.md`) mit Vorschlag je Funktion
 (behalten, vereinfachen, weglassen) und Begründung. Tobias entscheidet. Nur Funktionen
 mit „behalten“ oder „vereinfachen“ gehen in Phase 3 und 4.
 
@@ -221,6 +248,7 @@ Hand durch Tobias (siehe §1).
 | `data/` am PC (Excel-Export, `haushalt.db`, Import-Ausgabe, Backups) | Rot | nie gelesen; Import und Restore macht Tobias |
 | Push-Texte, HA, Leitstand, Logs | Grün (nur Status) | wie üblich |
 | Geräte-Kennung | Gelb | nur `local/geraete.json`, nie im Prompt |
+| Sitzungsprotokolle der Claude-Sitzungen, Werkzeug-Logs | Rot (enthalten Bild-/Dump-Inhalte) | nur lokaler Sitzungsordner bzw. `local/logs/`; gelöscht bei D10 |
 | Andere Apps auf dem Handy | Rot, nicht von A-1 gedeckt | nie aufgenommen (Vordergrund-Prüfung) |
 
 | Bedrohung | Gegenmaßnahme | Restrisiko |
@@ -233,11 +261,15 @@ Hand durch Tobias (siehe §1).
 | Export, Datenbank oder Secret im Prompt | Agent bekommt keinen Dateipfad, `push`/`pull` gesperrt, Leserechte auf `data/` verweigert, Importer läuft nur bei Tobias | keins bekannt |
 | Neue Bibliothek mit Telemetrie oder unfreier Lizenz | D11: Liste mit Lizenz, Review, Guardrails | gering |
 | Ausnahme läuft weiter als vereinbart | D10, Tobias-Aufgabe Phase 4 | gering |
-| adb-Sitzung offen im WLAN | WLAN-Debugging nur während Testfenstern an, Kopplung nur mit diesem PC, keine neuen eingehenden Ports | Gerät erreichbar, solange WLAN-Debugging an ist |
+| Logs/Sitzungsprotokolle mit echten Daten bleiben liegen | Ablage nur lokal, `local/logs/`, Löschung bei D10, abort_if | Speicherung durch den Dienstanbieter liegt außerhalb des Projekts |
+| Betragsliste für die Ablage-Prüfung wird selbst zum Leck | nur `local/ablage-liste.txt`, Prüfskript meldet keine Werte, Löschung bei D10 | gering |
+| adb-Port am Handy offen im WLAN | WLAN-Debugging nur während Testfenstern an, Kopplung nur mit diesem PC; am PC keine neuen eingehenden Ports, keine Firewall-Regel | Gerät erreichbar, solange WLAN-Debugging an ist |
 
 Rechte: `ha: none`; `internet: research` nur für NuGet-Restore neuer Bibliotheken und das
 Nachlesen ihrer Lizenz (D11), nie mit echten Daten in Anfragen; keine Ports, keine Secrets. Hardware und Admin-Schritte nur für adb und
-optional den Emulator.
+optional den Emulator. Riskante Kombinationen (Prüfpunkt C4): Finanzdaten unter A-1 und zwei
+Admin-Schritte; beide sind bewusst, in `tobias_tasks` gebündelt und mit den Gegenmaßnahmen oben
+abgesichert.
 
 ## 6. Phasen
 
@@ -423,13 +455,18 @@ eine eigene Sicherheitsbetrachtung.
 
 | Rolle | Modell | Darf schreiben | Aufgabe |
 |---|---|---|---|
-| Koordinator | opus | `docs/angleichung/`, Briefing-Status | plant, verteilt Screens, stoppt bei abort_if |
-| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `docs/soll/`, `docs/vergleich/`, `local/capture/` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
+| Koordinator | opus | `docs/angleichung/` (inkl. `abhaengigkeiten.md`), `docs/soll/funktionen.md`, Briefing-Status | plant, verteilt Screens, stoppt bei abort_if |
+| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `docs/soll/` außer `funktionen.md`, `docs/vergleich/`, `local/capture/`, `local/logs/`, `local/ablage-liste.txt` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
 | UI-Umsetzer | sonnet | `src/Haushalt.App/` | Screens angleichen, Testvariante |
 | Core-Umsetzer | sonnet | `src/Haushalt.Core/`, `src/Haushalt.Data/`, `src/Haushalt.Import/`, `tests/` | Logik, Import-Korrekturen, Migrationen, Tests (nur bei Bedarf aktiv) |
 | Reviewer | opus | nur Review-Bericht | frisch je Phasenende, bei jeder Änderung an `tools/geraet/` und mit Blick auf echte Daten in jedem Diff |
 
-- Höchstens drei Umsetzungsagenten gleichzeitig; meist zwei (Erfasser + UI-Umsetzer).
+- Höchstens **drei Agenten gleichzeitig insgesamt**, Koordinator und Reviewer eingerechnet.
+  Regelfall: Koordinator + Erfasser + UI-Umsetzer. Core-Umsetzer und Reviewer laufen nur, wenn
+  dafür ein anderer Agent pausiert (Reviewer am Phasenende, Core-Umsetzer bei Bedarf).
+- Jede Datei hat genau einen Schreiber (Tabelle). Wer eine fremde Datei ändern will, fordert es
+  über den Koordinator an. Das gilt auch für Schutzwerkzeuge in `tools/geraet/` (Review jeder
+  Änderung).
 - Nur der Erfasser bedient Geräte (eine Sperre, kein paralleles Tippen). Umsetzer fordern
   Vergleiche über `docs/vergleich/auftraege.md` an und lesen Bilder aus `local/capture/`.
 - Alle Agenten dieses Projekts dürfen `local/capture/` lesen (A-1); keiner liest `data/`
@@ -450,7 +487,8 @@ Risiken:
 - Der Excel-Export enthält evtl. nicht alles, was die Alt-App zeigt (Farben, Icons,
   Sortierung). Dann weicht die Testvariante im Aussehen ab; Befund in Phase 0/1, Lösung in
   Phase 3 (Importer-Erweiterung oder Pflege in der App).
-- Budget 69 % liegt über einer Woche; Phasen 3 und 4 verteilen sich voraussichtlich über
+- Wochenrest: Ob 69 % ins Wochenkontingent passen, hat die Vorprüfung nicht geprüft; das
+  Budget liegt über einer Woche (der Koordinator meldet Engpässe vor der nächsten Phase); Phasen 3 und 4 verteilen sich voraussichtlich über
   zwei bis drei Wochen. A-1 bleibt so lange offen.
 
 Antworten von Tobias (03.11.2026):
