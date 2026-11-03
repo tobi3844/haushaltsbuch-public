@@ -52,6 +52,10 @@ abort_if:
 
 # Haushaltsbuch: Bedienung an die bisherige App angleichen
 
+Revision 2 · 03.11.2026 · Änderungen gegenüber Revision 1: Ausnahme A-1 statt Demo-Daten,
+Antworten F1–F10 eingearbeitet (Funktionsbewertung D12, Bibliotheken D11), Datenbereinigung
+im Repo erledigt. Das Feld `briefing` im Kopf ist die Formatversion der Vorlage (1).
+
 ## 1. Ziel und Nutzen
 
 Die neue Haushaltsbuch-App (MAUI, Android, Version 1 per WLAN-Debugging auf Tobias' Handy)
