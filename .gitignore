@@ -491,3 +491,7 @@ data/*
 # Android signing keys - never commit, back up separately
 *.keystore
 *.jks
+# Captures and device config with real data (AI-ROUTING A-1) stay local
+local/
+# Import reconciliation report contains real totals
+docs/abgleich.md
