@@ -7,9 +7,9 @@ repo: haushaltsbuch
 workspace: haushaltsbuch-angleichung
 data:
   class: rot
-  route: gemischt
+  route: cloud
 budget:
-  total_pct: 70
+  total_pct: 67
   models: {koordinator: opus, umsetzung: sonnet, review: opus}
 capabilities:
   ha: none
@@ -17,29 +17,32 @@ capabilities:
   ports: []
   secrets: []
   admin_steps:
-    - "Android-Emulator einrichten: Windows-Hypervisor-Plattform aktivieren (Neustart), falls noch aus"
-    - "WLAN-Debugging am Handy und am Demo-Gerät einschalten und mit dem PC koppeln (Pairing-Code)"
+    - "WLAN-Debugging am Handy einschalten und mit dem PC koppeln (Pairing-Code)"
+    - "Nur falls Emulator gewählt (F3): Windows-Hypervisor-Plattform aktivieren (Neustart)"
   hardware:
-    - "Tobias' Android-Handy (adb über WLAN; nur Demo-Variante der neuen App wird erfasst)"
-    - "Demo-Gerät für die Alt-App: Android-Emulator (Empfehlung) oder Zweitgerät, frisch, ohne echte Daten (offen, F3)"
+    - "Tobias' Android-Handy mit Alt-App und neuer App (adb über WLAN)"
+    - "Optional: Android-Emulator für schreibende Abläufe in der Alt-App (F3)"
   external_services: []
 tobias_tasks:
-  - {phase: 0, where: handy, what: "Fehlerliste der neuen App als Stichpunkte, ohne Beträge, Namen oder Buchungstexte"}
+  - {phase: 0, where: handy, what: "Fehlerliste der neuen App als Stichpunkte"}
   - {phase: 0, where: pc, what: "Offene Fragen F1–F10 (Abschnitt 8) beantworten"}
-  - {phase: 1, where: pc, what: "Emulator-Image mit Play Store herunterladen, Hypervisor aktivieren (admin)"}
-  - {phase: 1, where: pc, what: "Demo-Gerät mit separatem Google-Testkonto einrichten, Alt-App installieren, ohne Anmeldung/Wiederherstellung"}
-  - {phase: 1, where: pc, what: "Sichtprüfung: Alt-App auf dem Demo-Gerät ist leer, bevor ein Agent sie sieht"}
-  - {phase: 1, where: pc, what: "Rot-Liste lokal als Hashes anlegen (eigene Kontonamen, häufige Empfänger, Arbeitgeber)"}
-  - {phase: 1, where: handy, what: "WLAN-Debugging koppeln; Geräte-Kennungen in die lokale Gerätedatei eintragen lassen"}
-  - {phase: 3, where: handy, what: "Für Gerätetests: Handy entsperrt, WLAN-Debugging an, dabei sein"}
-  - {phase: 5, where: handy, what: "Backup der echten App ziehen, Release-Update der echten App selbst installieren, Parallelbetrieb"}
+  - {phase: 0, where: pc, what: "Leitstand für diesen Workspace auf Status ohne Pane-Inhalte stellen (F9)"}
+  - {phase: 1, where: handy, what: "WLAN-Debugging koppeln; Geräte-Kennung in die lokale Gerätedatei eintragen lassen"}
+  - {phase: 1, where: handy, what: "Backup aus der Alt-App exportieren und selbst in die Testvariante der neuen App importieren"}
+  - {phase: 1, where: pc, what: "Optional: Emulator einrichten, Alt-App mit Testkonto installieren (F3)"}
+  - {phase: 2, where: handy, what: "Erfassungsfenster: Handy entsperrt, WLAN-Debugging an, dabei sein"}
+  - {phase: 2, where: handy, what: "Schreibende Abläufe der Alt-App einmal selbst vorführen, Agent nimmt auf"}
+  - {phase: 3, where: handy, what: "Testfenster für Vergleiche, Bestätigung je Kern-Screen"}
+  - {phase: 4, where: pc, what: "Ende der Ausnahme A-1 bestätigen: local/capture gelöscht"}
+  - {phase: 5, where: handy, what: "Backup der echten App ziehen, Release-Update selbst installieren, Parallelbetrieb"}
 approvals: [annahme, phase-0, phase-1, phase-2, phase-3, phase-4, phase-5, push]
 abort_if:
-  - "Datenschleuse meldet einen Treffer oder kann einen Bildschirm nicht prüfen"
-  - "Vordergrund-App oder Gerät steht nicht in der Positivliste"
-  - "Alt-App zeigt auf dem Demo-Gerät Buchungen, die nicht im Demo-Katalog stehen"
-  - "Alt-App verlangt Anmeldung, Abo-Wiederherstellung oder Datenwiederherstellung"
-  - "Ein Agent bräuchte Zugriff auf data/, die echte Datenbank, den Excel-Export oder Daten der Alt-App"
+  - "Echte Daten (Bild, Dump, Beträge, Namen) in einer versionierten Datei oder im Commit-Diff"
+  - "Echte Daten würden in Push-Text, HA, Leitstand-Bericht oder Logs außerhalb des Projekts landen"
+  - "Weitergabe von Bildern oder Dumps an einen anderen Dienst als die Claude-Sitzungen dieses Projekts"
+  - "Eine Backup-Datei, ein Secret oder ein Kontozugang würde gelesen oder in einen Prompt kommen"
+  - "Ein Ablauf würde Daten der Alt-App oder der echten neuen App auf dem Handy verändern"
+  - "Vordergrund-App nicht in der Positivliste (z. B. Nachrichten, Bank-App)"
   - "Eine Installation würde die echte App überschreiben oder App-Daten löschen"
   - "Gerät gesperrt oder Verbindung weg (nicht selbst entsperren oder neu koppeln)"
   - "Neue Abhängigkeit nötig (z. B. Chart-Bibliothek) oder Migration, die Bestandsdaten umschreibt"
@@ -60,139 +63,151 @@ hat eine Basis für Zusatzfunktionen.
 Weg dorthin ist ein wiederholbarer Workflow: Agenten erfassen die Alt-App selbst per adb
 (Bildschirmfoto, uiautomator-Dump, Tippen/Wischen), schreiben daraus eine Soll-Beschreibung
 je Screen, gleichen die neue App Screen für Screen an und prüfen mit derselben Technik
-(Vergleich Alt/Neu). Die Erfassung läuft ausschließlich mit erfundenen Demo-Daten.
+(Vergleich Alt/Neu). Beide Apps zeigen dabei denselben echten Datenbestand: Die neue App
+importiert ein Backup der Alt-App.
+
+**Datenklasse und Annahme:** Das Projekt läuft unter **Ausnahme A-1 (AI-ROUTING Abschnitt 5)**,
+entschieden von Tobias am 03.11.2026. Erlaubt sind Bildschirmfotos und UI-Dumps der Alt-App
+und der neuen App mit echten Finanzdaten, nur an die Claude-Sitzungen dieses Projekts,
+befristet bis zum Abschluss der Angleichungs-Phasen (Phase 4). Der Kopf deklariert deshalb ehrlich
+`data.class: rot` und `data.route: cloud`. Die Vorprüfung meldet dafür `C_rot_cloud` (rot).
+Das ist gewollt: Tobias nimmt dieses Briefing von Hand an.
 
 ## 2. Nicht-Ziele
 
-- Keine echten Buchungen in Screenshots, Dumps, Prompts, Berichten oder im Repo.
 - Kein Dekompilieren der Alt-App, kein Übernehmen ihrer Grafiken, Icons oder Schriften aus der
   APK. Nachgebildet wird das Erscheinungsbild mit eigenen bzw. freien Mitteln (D6).
-- Kein Zugriff auf die Daten der Alt-App (kein Backup-Abzug, kein `run-as`, keine Dateien).
-- Keine neue Datenmigration der Historie: Die drei Jahre sind schon lokal importiert
-  (Phase 0 des ersten Briefings, `docs/phase-0-import.md`). Nur falls nötig: Ergänzung im
-  Importer, lokal (D8).
+- Kein direkter Zugriff auf die Dateien der Alt-App (kein `run-as`, kein `pull`, keine
+  Backup-Datei im Prompt).
+- Keine Migrations-Phase: Der Import von Alt-App-Backups ist in Version 1 fertig (laut Tobias).
 - Keine Zusatzfunktionen (automatisches Erfassen u. a.) in diesem Briefing; nur Ausblick (§6).
 - Keine Netzwerkfunktionen in der App, kein Play Store, kein iOS.
-- Agenten entsperren keine Geräte und koppeln nicht neu.
+- Agenten entsperren keine Geräte, koppeln nicht neu und verändern keine echten Daten.
 
 ## 3. Ausgangslage
 
 - Repo `<PROJEKTE>\Haushaltsbuch` (privat auf GitHub). Branches: `master`, `core/phase-1`,
   `feat/app` (Worktree `Haushaltsbuch-app`), `review/phase1` (Worktree `Haushaltsbuch-review`).
 - Projekte: `Haushalt.Core` (Domäne, Salden), `Haushalt.Data` (EF Core, SQLite, Migrations),
-  `Haushalt.Import` (Excel → SQLite, nur PC), `Haushalt.App` (MAUI, Android, Paket
+  `Haushalt.Import` (Excel → SQLite, PC), `Haushalt.App` (MAUI, Android, Paket
   `de.tobias.haushaltsbuch`). Tests mit xunit.
 - Verbindliche Projektregeln: `docs/briefing.md` (E1–E8, Invarianten, Guardrails) und
   `CLAUDE.md`. Sie gelten weiter. Dieses Briefing ändert sie nicht.
 - UI Version 1: Erfassen, Buchungsliste, Übersicht, Konten, Kategorien, Backup, Mehr
   (`docs/ui-entscheidungen.md` im App-Worktree). Bewusste Abweichungen von der Alt-App
   (z. B. Sofortbuchung per Kachel, ≤ 3 Taps) stehen dort. Ob sie bleiben: F6.
-- Bekannte Fehler: laut Tobias „vieles“, Liste fehlt noch (Phase 0, Tobias-Aufgabe).
+- **Import von Alt-App-Backups in der App:** laut Tobias in Version 1 fertig. In den lokalen
+  Branches (`feat/app`, Stand `a737c5e`) ist er nicht zu finden. Phase 0 klärt, wo der Code
+  liegt (anderer Branch, nicht gepusht, anderer Rechner). Wird für Vergleiche mit gleichem
+  Datenbestand genutzt (D3).
+- Bekannte Fehler: laut Tobias „vieles“, Liste fehlt noch (Phase 0).
 - adb-Deploy über WLAN funktioniert bereits (USB am Handy unzuverlässig).
-- Wiederverwendet: Core/Data/Import unverändert, sofern die Angleichung nichts anderes verlangt;
-  Backup/Restore der App; vorhandene Tests.
-- Befund aus der Vorbereitung: `docs/abgleich.md` ist versioniert und enthält echte
-  Summen und Salden (Rot). Nach AI-ROUTING §3.5 gehört das nicht ins GitHub-Repo. Bereinigung
-  ist Tobias' Entscheidung (F10), nicht Teil der Umsetzung.
+- Befund: `docs/abgleich.md` ist versioniert und enthält echte Summen und Salden. Das
+  verstößt auch unter A-1 gegen die Regel „keine echten Daten im GitHub-Repo“. Bereinigung
+  ist Tobias' Entscheidung (F10).
 
 ## 4. Architektur und Entscheidungen
 
-**D1 – Erfassung der Alt-App nur auf einem Demo-Gerät.** Empfehlung: Android-Emulator (AVD
-mit Play Store), gleiche Auflösung und Dichte wie Tobias' Handy, mit separatem
-Google-Testkonto. Gründe: reproduzierbar, Snapshots als Ausgangszustand, kein Risiko für
-echte Daten, kein zweites Gerät nötig. Alternativen: Zweitgerät (realistischer, aber
-Kauf/Pflege) oder Zweitprofil auf Tobias' Handy (verworfen als Standard: Bildschirm und
-Benachrichtigungen des Hauptprofils sind nah dran, Verwechslungsgefahr). Entscheidung: F3.
+**D1 – Erfassung auf Tobias' Handy, lesend.** Alt-App und neue App laufen dort mit echten
+Daten (A-1). In der Alt-App navigieren Agenten nur: Screens öffnen, Dialoge öffnen und mit
+„Abbrechen“/Zurück schließen. Nie speichern, löschen, bearbeiten oder Einstellungen ändern.
+Schreibende Abläufe der Alt-App: Tobias führt sie einmal vor, der Agent nimmt Bilder
+zwischen den Schritten auf; oder, falls gewählt, auf einem Emulator mit Testdaten (F3).
+Verworfen: Erfassung nur mit Demo-Daten (aufwändiger, durch A-1 nicht mehr nötig).
 
-**D2 – Kein Konto, keine Wiederherstellung.** Die Alt-App wird auf dem Demo-Gerät nie mit
-Tobias' Google- oder App-Konto verbunden. Grund: Android-Auto-Backup oder ein Sync der Alt-App
-würde echte Buchungen zurückspielen. Folge: Premium-Funktionen sind dort evtl. gesperrt (F2).
+**D2 – Testvariante der neuen App.** Build-Konfiguration `Demo` mit ApplicationId
+`de.tobias.haushaltsbuch.demo` und eigener Datenbank, neben der echten App installiert, die
+sie nie überschreibt. Alle schreibenden Tests und Vergleiche der neuen App laufen nur dort.
 
-**D3 – Demo-Katalog.** `testdata/demo-katalog.json` (versioniert, Grün): erfundene Konten,
-Kategorien (Standardvorlagen der Alt-App), Buchungen über drei Monate inkl. Transfers.
-Alle Empfänger und Notizen beginnen mit „Demo“. Derselbe Katalog wird in die Alt-App (per
-adb-Eingabe auf dem Demo-Gerät) und in die Demo-Variante der neuen App (Seed beim ersten
-Start) eingespielt. Damit zeigen Alt und Neu denselben Zustand und sind vergleichbar.
+**D3 – Gleicher Datenbestand für Alt/Neu.** Tobias exportiert ein Backup aus der Alt-App und
+importiert es selbst in die Testvariante (Import-Funktion aus Version 1). Agenten sehen die
+Backup-Datei nicht und lesen sie nie. Danach zeigen Alt-App und Testvariante dieselben
+Buchungen; Listen, Salden und Berichte sind direkt vergleichbar. Abweichungen im Bestand
+selbst (Import-Fehler) sind Befunde der Klasse A.
 
 **D4 – Geräte-Werkzeug statt direktem adb.** Agenten rufen adb nur über
 `tools/geraet/geraet.ps1` auf. Erlaubte Befehle: `geraete`, `foto`, `dump`, `tippen`,
-`wischen`, `text`, `taste` (zurück, home), `starte <alias>`, `installiere-demo`. Ziel ist
-immer eine Rolle (`demo` oder `handy`), nie eine freie Geräte-Kennung. Zuordnung Rolle →
-Kennung steht in `local/geraete.json` (nicht versioniert). Fest gesperrt: `pm clear`,
-`uninstall`, `run-as`, `pull`, `backup`, `shell` mit freiem Befehl, Installation eines
-Pakets ohne `.demo`-Suffix auf der Rolle `handy`. Direkter `adb`-Aufruf ist in den
+`wischen`, `text`, `taste` (zurück, home), `starte <alias>`, `installiere-test`. Ziel ist immer
+eine Rolle (`handy`, optional `emulator`), nie eine freie Geräte-Kennung; die Zuordnung steht in
+`local/geraete.json`. Fest gesperrt: `pm clear`, `uninstall`, `run-as`, `pull`, `push`,
+`backup`, `shell` mit freiem Befehl, Installation eines Pakets ohne `.demo`-Suffix. Vor
+`foto`/`dump` prüft das Werkzeug das Vordergrund-Paket (`dumpsys window`): erlaubt sind nur
+Alt-App, Testvariante, echte neue App (nur lesen) und Launcher. Sonst keine Aufnahme, Abbruch.
+SystemUI-Demomodus (feste Uhrzeit, keine Benachrichtigungssymbole) ist während der Aufnahme an;
+Wischgesten aus der Statusleiste lehnt das Werkzeug ab. Grund: A-1 deckt nur die beiden
+Haushaltsbuch-Apps, nicht Nachrichten oder andere Apps. Direkter `adb`-Aufruf ist in den
 Berechtigungsregeln der Agenten verboten (Bereitstellung durch die Bridge).
 
-**D5 – Datenschleuse vor jedem Bild.** Jeder `foto`/`dump`-Aufruf läuft lokal durch
-`tools/geraet/schleuse.ps1`, bevor der Agent die Datei lesen darf:
-1. Gerät und Rolle bekannt, sonst Abbruch.
-2. Vordergrund-Paket (`dumpsys window`) in der Positivliste der Rolle: `demo` → Alt-App,
-   `de.tobias.haushaltsbuch.demo`, Launcher; `handy` → nur `de.tobias.haushaltsbuch.demo`.
-3. SystemUI-Demomodus aktiv (feste Uhrzeit, keine Benachrichtigungssymbole); Statusleiste
-   wird zusätzlich abgeschnitten. Wischgesten aus der Statusleiste lehnt das Werkzeug ab.
-4. Text des Bildschirms (Dump-Texte, bei dünnem Dump zusätzlich Windows-Texterkennung
-   `Windows.Media.Ocr`, keine neue Abhängigkeit) wird geprüft: kein Treffer auf der
-   Rot-Liste; auf Listen-Screens trägt jede Buchungszeile den Marker „Demo“.
-5. Rot-Liste liegt nur als gesalzene Hashes in `local/rotliste.hash` (Tobias legt sie mit
-   `tools/geraet/rotliste-anlegen.ps1` in seinem eigenen Terminal an). Kein Agent sieht
-   Klartext. Die Schleuse gibt nur `ok` oder `gesperrt <Grund-Code>` aus, nie den Treffer.
-6. Bei `gesperrt`: Bild und Dump sofort löschen, Gerät auf Home, Koordinator stoppt
-   (abort_if), Push an Tobias.
-
-Reihenfolge: Dump und Prüfung vor dem Foto. Freigegebene Dateien landen in `capture/`
-(nicht versioniert).
+**D5 – Schreibschutz für die Alt-App.** Bei Vordergrund Alt-App lehnt `tippen` Ziele ab,
+deren Element im Dump „Speichern“, „Löschen“, „OK“ in einem Löschdialog o. ä. trägt (Liste in
+`tools/geraet/sperrwoerter.txt`). Bei dünnem Dump gilt: kein Tippen auf
+unbeschriftete Elemente in Dialogen. Das ist Best-Effort; die Regel aus D1 und abort_if
+gelten unabhängig davon.
 
 **D6 – Optik angleichen, nichts übernehmen.** Farben, Abstände, Schriftgrößen, Anordnung werden
-aus den Demo-Screenshots gemessen. Icons: Material-Symbole bzw. MAUI-Standardschrift, nach
+aus den Screenshots gemessen. Icons: Material-Symbole bzw. MAUI-Standardschrift, nach
 Ähnlichkeit gewählt. Keine Assets aus der Alt-App.
 
-**D7 – Vergleich in drei Ebenen.** Je Screen:
+**D7 – Ablage: echte Daten nur in `local/`.** Bilder und Dumps landen in `local/capture/`
+(nicht versioniert, `.gitignore` wird in Phase 1 geprüft und getestet). Versionierte Dateien
+(Soll-Beschreibungen, Vergleichsberichte, Szenarien) enthalten keine echten Beträge, Namen,
+Notizen oder Kontonamen: Beispielwerte werden durch Platzhalter ersetzt (`<Betrag>`,
+`<Empfänger>`, `<Kategorie>`); Standard-Kategorien der Alt-App dürfen genannt werden. Ein
+lokaler Prüfschritt `tools/geraet/ablage-pruefen.ps1` läuft vor jedem Commit: keine Dateien
+aus `local/`, keine PNG/XML-Dumps außerhalb, keine Treffer gegen eine aus `local/capture`
+gewonnene Liste der echten Beträge und Texte. Reviewer prüft Diffs zusätzlich.
+
+**D8 – Vergleich in drei Ebenen.** Je Screen:
 1. *Struktur* aus dem uiautomator-XML: Elementtypen, Texte, Reihenfolge, Bounds normiert auf
    den Bildschirm (Toleranz ±8 dp). Werkzeug `tools/vergleich` (Konsolenprojekt, nur BCL).
-2. *Optik*: Screenshot-Paar gleicher Auflösung im selben Demo-Zustand, Bewertung durch den
+2. *Optik*: Screenshot-Paar desselben Geräts mit gleichem Datenbestand (D3), Bewertung durch den
    Agenten anhand einer Checkliste je Screen. Pixel-Diff nur, falls ohne neue Abhängigkeit
    machbar (sonst F8).
-3. *Verhalten*: Szenarien `tools/szenarien/*.json` (Tippen/Wischen-Folgen) laufen auf Alt und
-   Neu; verglichen werden erreichter Screen, Dialoge, Ergebnis im Listen-Screen.
-Ergebnis je Screen: `docs/vergleich/<screen>.md` mit Abweichungen Klasse A (Funktion,
-Navigation, fehlende Elemente) und Klasse B (Optik).
+3. *Verhalten*: Szenarien `tools/szenarien/*.json`. Lesende Szenarien laufen auf Alt-App und
+   Testvariante; schreibende nur auf der Testvariante, verglichen mit Tobias' Vorführung
+   bzw. dem Emulator.
+Ergebnis je Screen: `docs/vergleich/<screen>.md` (ohne echte Daten, D7) mit Abweichungen
+Klasse A (Funktion, Navigation, Datenbestand, fehlende Elemente) und Klasse B (Optik).
 
-**D8 – Echte Daten bleiben lokal.** Die echte Datenbank der neuen App auf dem Handy und
-`data/` am PC sieht kein Agent. Falls die Angleichung Felder braucht, die die Historie noch nicht
-hat (z. B. Kategorie-Farben/-Icons wie in der Alt-App): Importer-Erweiterung, Tests nur mit
-synthetischen Fixtures; Tobias führt den Import lokal aus; Agenten sehen nur Anzahl und
-Fehler-Codes, keine Inhalte.
+**D9 – Berichte nach außen ohne Inhalte.** Push-Texte, Phasenberichte an den Koordinator-
+Workflow, HA und Leitstand bekommen nur Status, Zähler und Screen-Namen, keine Beträge, Namen
+oder Bilder. Agenten geben echte Werte nicht unnötig im Terminal aus (Leitstand liest Panes,
+F9).
 
-**D9 – Demo-Variante der neuen App.** Build-Konfiguration `Demo` mit ApplicationId
-`de.tobias.haushaltsbuch.demo`, eigener Datenbank und Katalog-Seed. Sie wird neben der echten
-App installiert und überschreibt sie nie. Alle Agenten-Tests auf Tobias' Handy laufen nur mit
-ihr. Die echte App bekommt Updates nur in Phase 5, installiert von Tobias.
+**D10 – Ende der Ausnahme.** Mit der Abnahme von Phase 4 endet A-1. Dann wird `local/capture/`
+gelöscht, und Phase 5 arbeitet ohne Aufnahmen echter Daten (nur Tests, Testvariante mit
+synthetischen Daten, Tobias' Bestätigung).
 
 ## 5. Sicherheit und Datenschutz
 
+Grundlage: Ausnahme A-1 (AI-ROUTING Abschnitt 5), befristet bis Abnahme Phase 4.
+`data.class: rot` + `route: cloud` ergibt in der Vorprüfung `C_rot_cloud` (rot); Annahme von
+Hand durch Tobias (siehe §1).
+
 | Datenfluss | Klasse | Route |
 |---|---|---|
-| Code, Soll-Beschreibungen, Vergleichsberichte, Demo-Katalog | Grün | Cloud |
-| Screenshots/Dumps vom Demo-Gerät nach Schleuse | Grün | Cloud |
-| Screenshots/Dumps vor der Schleuse | Rot bis geprüft | lokal |
-| Echte DB der neuen App, `data/`, Excel-Export, Alt-App mit echten Daten | Rot | nie gelesen |
-| Rot-Liste | Rot | nur Hashes, lokal |
-| Geräte-Kennungen | Gelb | nur `local/geraete.json`, nie im Prompt |
-| Fehlerliste von Tobias | Grün, wenn ohne Beträge/Namen | Cloud |
+| Bilder/Dumps der Alt-App und der neuen App (echte Daten) | Rot (A-1) | Cloud, nur Claude-Sitzungen dieses Projekts; Ablage nur `local/capture/` |
+| Code, Soll-Beschreibungen, Vergleichsberichte, Szenarien | Grün (ohne echte Daten, D7) | Cloud, Repo |
+| Backup-Datei der Alt-App | Rot | nie gelesen, nur Tobias importiert |
+| `data/` am PC (Excel-Export, Import-DB) | Rot | nicht gebraucht, nicht gelesen |
+| Push-Texte, HA, Leitstand, Logs | Grün (nur Status) | wie üblich |
+| Geräte-Kennung | Gelb | nur `local/geraete.json`, nie im Prompt |
+| Andere Apps auf dem Handy | Rot, nicht von A-1 gedeckt | nie aufgenommen (Vordergrund-Prüfung) |
 
 | Bedrohung | Gegenmaßnahme | Restrisiko |
 |---|---|---|
-| Alt-App spielt echte Daten per Auto-Backup/Sync auf das Demo-Gerät | separates Google-Testkonto, keine Anmeldung (D2), Tobias' Sichtprüfung vor erstem Agentenzugriff, Schleuse Punkt 4 | Schleuse übersieht Text in Grafiken (Diagramme) |
-| Agent fotografiert Tobias' Handy mit fremder App im Vordergrund | Vordergrund-Positivliste, Rolle `handy` nur Demo-Variante (D4, D5) | App-Wechsel zwischen Prüfung und Foto (Fenster < 1 s; Prüfung nach dem Foto wiederholen) |
-| Benachrichtigungen mit privaten Inhalten im Bild | SystemUI-Demomodus, Statusleiste abgeschnitten, Wischen aus der Statusleiste gesperrt | Heads-up-Benachrichtigung trotz Demomodus; Schleuse prüft Text |
-| Agent löscht oder überschreibt die echte App | Werkzeug sperrt `pm clear`, `uninstall`, Installation ohne `.demo` auf `handy` | keins bekannt, solange direkter adb-Aufruf verboten ist |
-| Agent liest echte Daten am PC | Leserechte auf `data/` und `local/` verweigert; Rot-Liste nur gehasht | Agent mit Shell könnte Regeln umgehen; deshalb Review jeder Werkzeug-Änderung |
-| Rot im GitHub-Repo | `capture/`, `local/`, `data/` in `.gitignore`; Secret-Scan vor Push; Review prüft Diffs auf Beträge außerhalb `testdata/` | bestehender Altbefund `docs/abgleich.md` (F10) |
-| adb-Sitzung offen im WLAN | WLAN-Debugging nur während Testfenstern an (Tobias), Kopplung nur mit diesem PC, keine neuen eingehenden Ports am PC | Gerät erreichbar, solange WLAN-Debugging an ist |
+| Echte Daten im GitHub-Repo | `local/` in `.gitignore` (getestet), Ablage-Prüfung vor Commit (D7), Review jedes Diffs, Secret-Scan vor Push | Platzhalterpflicht übersehen in Freitext; Review fängt es meist |
+| Echte Daten in Push/HA/Leitstand/Logs | D9; Leitstand für diesen Workspace ohne Pane-Inhalte (F9) | Pane-Ausgaben, falls F9 nicht umsetzbar |
+| Agent verändert Alt-App-Daten | D1 nur lesen, Sperrwörter (D5), abort_if | Fehltipp auf unbeschriftetem Element; Alt-App-Backup vor Phase 2 als Rückfallebene (Tobias) |
+| Agent löscht oder überschreibt die echte neue App | Werkzeug sperrt `pm clear`, `uninstall`, Installation ohne `.demo` | keins bekannt, solange direkter adb-Aufruf verboten ist |
+| Fremde App oder Benachrichtigung im Bild | Vordergrund-Positivliste, Demomodus, Wischsperre | Heads-up-Benachrichtigung trotz Demomodus (selten) |
+| Backup-Datei oder Secret im Prompt | Agent bekommt keinen Dateipfad, `push`/`pull` gesperrt, Leserechte auf `data/` verweigert | keins bekannt |
+| Ausnahme läuft weiter als vereinbart | D10, Tobias-Aufgabe Phase 4 | gering |
+| adb-Sitzung offen im WLAN | WLAN-Debugging nur während Testfenstern an, Kopplung nur mit diesem PC, keine neuen eingehenden Ports | Gerät erreichbar, solange WLAN-Debugging an ist |
 
 Rechte: `ha: none`, `internet: none` (NuGet-Cache vorhanden; neue Pakete sind ohnehin
 rückfragepflichtig), keine Ports, keine Secrets. Hardware und Admin-Schritte nur für adb und
-Emulator, siehe Kopf.
+optional den Emulator.
 
 ## 6. Phasen
 
@@ -203,86 +218,93 @@ Ziel: Stand der neuen App und Fehlerbild kennen, ohne etwas zu ändern.
 Aufgaben:
 1. Code lesen: `Haushalt.App` (Views, ViewModels, Navigation), Core-API, Tests; Stand der
    Branches und Worktrees, was gemergt ist.
-2. `docs/ui-entscheidungen.md`, Review-Ergebnisse Phase 1 und Abnahmestand aus
+2. Import der Alt-App-Backups finden (Branch, Commit) und beschreiben: welches Format, welche
+   Felder, was nicht übernommen wird. Fehlt er im Repo: Befund, Tobias fragen.
+3. `docs/ui-entscheidungen.md`, Review-Ergebnisse Phase 1 und Abnahmestand aus
    `docs/briefing.md` §4 zusammenfassen.
-3. `dotnet build` und `dotnet test` lesend ausführen, Ergebnis notieren.
-4. Tobias' Fehlerliste einsortieren: Fehler (Bug) vs. Abweichung von der Alt-App.
-5. Screen-Inventar der neuen App aus dem Code (Seiten, Dialoge, Navigation).
-6. Bericht `docs/angleichung/phase-0-bestand.md`.
+4. `dotnet build` und `dotnet test` lesend ausführen, Ergebnis notieren.
+5. Tobias' Fehlerliste einsortieren: Fehler (Bug) vs. Abweichung von der Alt-App.
+6. Screen-Inventar der neuen App aus dem Code (Seiten, Dialoge, Navigation).
+7. `.gitignore` lesen: ist `local/` ausgeschlossen? (Änderung erst in Phase 1.)
+8. Bericht `docs/angleichung/phase-0-bestand.md` (ohne echte Daten).
 
 Kein Gerätezugriff in dieser Phase.
 
-Abnahme: Bericht vorhanden mit Screen-Inventar, Build-/Teststatus, priorisierter
-Fehlerliste (je Eintrag Ort im Code oder „unbekannt“), Liste offener Fragen; keine Änderung
-außer dem Bericht.
+Abnahme: Bericht vorhanden mit Screen-Inventar, Fundort und Umfang des Backup-Imports,
+Build-/Teststatus, priorisierter Fehlerliste (je Eintrag Ort im Code oder „unbekannt“),
+Liste offener Fragen; keine Änderung außer dem Bericht.
 
 **Budget:** 4 %
 
-Meine Aufgaben: Fehlerliste schicken, Fragen F1–F10 beantworten.
+Meine Aufgaben: Fehlerliste schicken, Fragen F1–F10 beantworten, Leitstand-Einstellung (F9).
 
-Bei Fehlschlag: Build/Test rot → als Befund aufnehmen, nicht reparieren.
+Bei Fehlschlag: Build/Test rot → als Befund aufnehmen, nicht reparieren. Import nicht
+auffindbar → Stopp, Rückfrage (ohne Import kein gleicher Datenbestand, D3).
 
-### Phase 1 – Sichere Erfassungsumgebung
+### Phase 1 – Werkzeug, Ablageschutz, Testvariante
 
-Ziel: Geräte-Werkzeug, Datenschleuse, Demo-Gerät und Demo-Daten stehen und sind geprüft.
+Ziel: Agenten können das Handy sicher bedienen; echte Daten können das Repo nicht erreichen;
+Alt-App und Testvariante zeigen denselben Bestand.
 
 Aufgaben:
-1. `tools/geraet/geraet.ps1` mit Rollen, Befehls-Positivliste und Sperren (D4), Unit-Tests
-   für die Argumentprüfung (Pester oder Skript-Selbsttest, keine neue Abhängigkeit).
-2. `tools/geraet/schleuse.ps1` (D5) und `rotliste-anlegen.ps1`.
-3. Schleusen-Tests mit synthetischen Fixtures: Dumps/Bilder mit „echt wirkenden“ erfundenen
-   Daten und eingetragenen Test-Hashes müssen `gesperrt` ergeben; Demo-Dumps `ok`.
-4. `testdata/demo-katalog.json` (D3).
-5. Demo-Variante der neuen App (D9) inkl. Seed aus dem Katalog.
-6. Nach Tobias' Sichtprüfung: Alt-App auf dem Demo-Gerät per adb mit dem Katalog befüllen;
-   danach Snapshot des Emulators als Ausgangszustand.
-7. `.gitignore` um `capture/`, `local/` ergänzen.
+1. `tools/geraet/geraet.ps1` mit Rollen, Befehls-Positivliste, Sperren, Vordergrund-Prüfung,
+   Demomodus (D4) und Sperrwörtern (D5). Tests für die Argumentprüfung (Skript-Selbsttest,
+   keine neue Abhängigkeit).
+2. `.gitignore` um `local/` ergänzen; `tools/geraet/ablage-pruefen.ps1` (D7) mit Tests:
+   versuchte Commits mit Datei aus `local/`, PNG im Repo, echtem Betrag in Markdown müssen
+   scheitern (Fixtures synthetisch).
+3. Testvariante (D2): Build-Konfiguration, Paket-ID, eigene Datenbank, Installation über
+   `installiere-test`.
+4. Nach Tobias' Import (D3): Stichprobe Alt-App vs. Testvariante (Saldo je Konto, Anzahl
+   Buchungen des laufenden Monats) per Bild/Dump; nur das Ergebnis „gleich/ungleich“ geht in
+   den Bericht.
+5. Optional (F3): Emulator mit Alt-App und Testdaten als Rolle `emulator`.
 
 Abnahme:
-- Alle Schleusen-Tests grün; mindestens je ein Test für: fremdes Vordergrund-Paket,
-  unbekanntes Gerät, Rot-Liste-Treffer, Buchungszeile ohne Marker, fehlender Demomodus.
-- Werkzeug lehnt jeden gesperrten Befehl ab (Test je Befehl).
-- Demo-Variante läuft auf dem Handy neben der echten App; echte App unverändert (Tobias
-  bestätigt per Blick: Version, Buchungsanzahl).
-- Alt-App auf dem Demo-Gerät zeigt genau die Katalog-Buchungen (Anzahl, Schleuse `ok`).
+- Werkzeug lehnt jeden gesperrten Befehl ab (Test je Befehl), fremdes Vordergrund-Paket
+  verhindert die Aufnahme (Test), Wischen aus der Statusleiste wird abgelehnt (Test).
+- Ablage-Prüfung: alle Tests grün; `git check-ignore local/capture/x.png` greift.
+- Testvariante läuft neben der echten App; echte App unverändert (Tobias bestätigt per Blick).
+- Stichprobe Alt-App vs. Testvariante gleich, oder Abweichungen als Klasse-A-Befund erfasst.
 
-**Budget:** 9 %
+**Budget:** 7 %
 
-Meine Aufgaben: Emulator/Hypervisor, Testkonto, Alt-App installieren, Sichtprüfung, Rot-Liste,
-WLAN-Debugging koppeln (siehe Kopf).
+Meine Aufgaben: WLAN-Debugging koppeln, Backup exportieren und importieren, optional Emulator.
 
-Bei Fehlschlag: Alt-App lässt sich ohne Konto nicht sinnvoll nutzen oder zeigt nicht-leere
-Daten → Stopp, Rückfrage (Alternative Zweitgerät, F3). Schleuse unzuverlässig bei der
-Alt-App (z. B. dünner Dump) → OCR-Pfad; reicht das nicht, Stopp.
+Bei Fehlschlag: Vordergrund-Prüfung unzuverlässig → keine Aufnahmen, Rückfrage. Import liefert
+anderen Bestand → Befund für Phase 3, Vergleich Struktur/Optik trotzdem möglich.
 
 ### Phase 2 – Alt-App erfassen, Soll-Beschreibung
 
 Ziel: Vollständiger Screen-Katalog der Alt-App und je Screen eine Soll-Beschreibung.
 
 Aufgaben:
-1. Explorer-Lauf auf dem Demo-Gerät: ausgehend vom Startbildschirm alle erreichbaren Screens,
-   Menüs, Dialoge, Tabs systematisch öffnen (Breitensuche, Zurück-Taste), je Screen Dump +
-   Foto über die Schleuse.
+1. Explorer-Lauf auf dem Handy (nur lesen, D1): ausgehend vom Startbildschirm alle erreichbaren
+   Screens, Menüs, Dialoge, Tabs systematisch öffnen (Breitensuche, Zurück-Taste), je Screen
+   Dump + Foto nach `local/capture/alt/`.
 2. Navigationsgraph `docs/soll/navigation.md` (Screen → Aktion → Screen).
 3. Je Screen `docs/soll/<screen>.md`: Zweck, Elemente mit Typ/Text/Position, Farben (Hex,
-   gemessen), Schriftgrößen, Gesten, leere Zustände, Fehlermeldungen, Eingabeprüfung.
-4. Verhaltens-Szenarien für die Kernabläufe als `tools/szenarien/*.json` (Ausgabe erfassen,
-   Einnahme, Transfer, bearbeiten, löschen, filtern, Zeitraum wechseln, Bericht öffnen).
-5. Abgleich mit `docs/briefing.md`: Funktionen der Alt-App, die das alte Briefing
+   gemessen), Schriftgrößen, Gesten, leere Zustände, Fehlermeldungen, Eingabeprüfung. Echte
+   Werte als Platzhalter (D7).
+4. Schreibende Abläufe (Erfassen, Bearbeiten, Löschen, Transfer): Tobias führt vor, Agent nimmt
+   zwischen den Schritten auf; oder Emulator (F3).
+5. Verhaltens-Szenarien für die Kernabläufe als `tools/szenarien/*.json`.
+6. Abgleich mit `docs/briefing.md`: Funktionen der Alt-App, die das alte Briefing
    ausgeschlossen hat (z. B. Multi-Währung), markieren; Tobias entscheidet (F7).
-6. Premium-gesperrte Screens als „nicht erfassbar“ listen (F2).
 
 Abnahme: Navigationsgraph ohne unbesuchte Kanten; Soll-Datei für jeden Screen im Graph;
-mindestens 8 Szenarien laufen auf der Alt-App zweimal hintereinander mit gleichem Ergebnis;
-Schleusen-Log ohne `gesperrt`; Tobias bestätigt den Screen-Katalog als vollständig
-(oder nennt Lücken).
+mindestens 8 Szenarien (lesend) laufen auf der Alt-App zweimal hintereinander mit gleichem
+Ergebnis; Ablage-Prüfung grün für alle Commits; Alt-App-Bestand unverändert (Stichprobe wie
+Phase 1); Tobias bestätigt den Screen-Katalog als vollständig (oder nennt Lücken).
 
-**Budget:** 13 %
+**Budget:** 12 %
 
-Meine Aufgaben: Katalog durchsehen (Handy, Markdown in der Claude-App), Prioritäten setzen.
+Meine Aufgaben: Erfassungsfenster, Vorführung schreibender Abläufe, Katalog durchsehen,
+Prioritäten setzen.
 
 Bei Fehlschlag: Explorer findet Screens nicht (Gesten, versteckte Menüs) → Tobias beschreibt
-den Weg, Agent erfasst danach.
+den Weg. Alt-App-Daten versehentlich verändert → Stopp, Tobias stellt aus seinem Backup wieder
+her.
 
 ### Phase 3 – Kern-Screens angleichen und Fehler beheben
 
@@ -290,52 +312,56 @@ Ziel: Die meistgenutzten Screens (voraussichtlich Erfassen, Buchungsliste, Über
 Reihenfolge nach F5) entsprechen der Alt-App; Fehler der Kategorie A aus Phase 0 sind behoben.
 
 Aufgaben:
-1. Je Screen: Soll lesen → Umsetzung in `Haushalt.App` → Demo-Variante auf dem Demo-Gerät
-   (Emulator) → Vergleich D7 → Bericht → nachbessern, bis Abnahme je Screen erfüllt.
+1. Je Screen: Soll lesen → Umsetzung in `Haushalt.App` → Testvariante installieren →
+   Vergleich D8 auf dem Handy → Bericht → nachbessern, bis Abnahme je Screen erfüllt.
 2. Fehlerbehebung aus Phase 0 mit Regressionstest, wo Geldlogik betroffen (Pflicht laut
-   Guardrails).
-3. Änderungen an Core/Data nur über den Core-Umsetzer, mit Tests; Schemaänderung nur als
-   EF-Migration.
-4. Abschluss je Screen auch auf Tobias' Handy (Demo-Variante, Rolle `handy`).
+   Guardrails). Import-Abweichungen aus Phase 1 gehören dazu.
+3. Änderungen an Core/Data nur über den Core-Umsetzer, mit Tests (synthetische Fixtures);
+   Schemaänderung nur als EF-Migration.
 
 Abnahme je Screen: 0 offene Abweichungen Klasse A; Klasse B nur mit Begründung im Bericht
-(z. B. D6 Icon-Ersatz); alle Szenarien des Screens laufen auf Neu mit gleichem Ergebnis wie
-auf Alt; `dotnet test` grün. Gesamt: Tobias bestätigt auf dem Handy „fühlt sich an wie die
-Alt-App“ für jeden Kern-Screen.
+(z. B. D6 Icon-Ersatz); alle Szenarien des Screens laufen auf der Testvariante mit gleichem
+Ergebnis wie auf der Alt-App; Zahlen (Salden, Summen) im Screen identisch; `dotnet test` grün.
+Gesamt: Tobias bestätigt auf dem Handy „fühlt sich an wie die Alt-App“ je Kern-Screen.
 
 **Budget:** 21 %
 
-Meine Aufgaben: Testfenster am Handy (entsperrt, WLAN-Debugging an), Bestätigung je Screen.
+Meine Aufgaben: Testfenster am Handy, Bestätigung je Screen.
 
 Bei Fehlschlag: Abweichung technisch nicht machbar in MAUI (z. B. spezielle Animation) →
 Begründung, Alternative, Tobias entscheidet. Budget überschritten → Stopp nach Screen.
 
-### Phase 4 – Restliche Screens angleichen
+### Phase 4 – Restliche Screens angleichen, Ende der Ausnahme
 
 Ziel: Alle übrigen Screens aus dem Katalog (Konten, Kategorien, Berichte/Diagramme,
-Einstellungen, Backup, Dialoge) entsprechen der Alt-App.
+Einstellungen, Backup, Dialoge) entsprechen der Alt-App. Danach endet A-1.
 
-Aufgaben: wie Phase 3, Reihenfolge nach Katalog und F5. Diagramme nur, wenn F8 eine
-Bibliothek freigibt oder sie mit MAUI-Grafik (`Microsoft.Maui.Graphics`) machbar sind.
+Aufgaben:
+1. Wie Phase 3, Reihenfolge nach Katalog und F5. Diagramme nur, wenn F8 eine Bibliothek
+   freigibt oder sie mit `Microsoft.Maui.Graphics` machbar sind.
+2. Gesamtbericht `docs/angleichung/abschluss.md` mit Restabweichungen (ohne echte Daten).
+3. `local/capture/` löschen (D10); Repo-Historie der Projekt-Branches mit der Ablage-Prüfung
+   einmal vollständig prüfen.
 
-Abnahme: wie Phase 3 für jeden verbleibenden Screen; Gesamtbericht
-`docs/angleichung/abschluss.md` mit Restabweichungen.
+Abnahme: wie Phase 3 für jeden verbleibenden Screen; Gesamtbericht vorhanden;
+`local/capture/` leer; Historienprüfung ohne Treffer; Tobias bestätigt das Ende von A-1.
 
 **Budget:** 17 %
 
-Meine Aufgaben: wie Phase 3.
+Meine Aufgaben: Testfenster, Bestätigung, Ende der Ausnahme bestätigen.
 
-Bei Fehlschlag: wie Phase 3; nicht erfassbare Premium-Screens werden nach Tobias'
-Beschreibung umgesetzt oder gestrichen.
+Bei Fehlschlag: wie Phase 3. Treffer in der Historie → Stopp, Tobias entscheidet über
+Bereinigung vor jedem Push.
 
 ### Phase 5 – Abnahme und Übergabe an die echte App
 
-Ziel: Release-Build der angeglichenen App ersetzt die echte App ohne Datenverlust.
+Ziel: Release-Build der angeglichenen App ersetzt die echte App ohne Datenverlust. Ab hier gilt
+wieder AI-ROUTING §1: keine Aufnahmen echter Daten.
 
 Aufgaben:
-1. Alle Szenarien auf dem Demo-Gerät und dem Handy (Demo-Variante) als Gesamtlauf.
+1. Alle Szenarien auf der Testvariante mit synthetischen Daten als Gesamtlauf.
 2. Release-APK mit dem bestehenden Keystore (signiert von Tobias, Keystore nie im Repo).
-3. Migrationstest mit synthetischer Kopie: Datenbank im Schema von Version 1 → neue Version,
+3. Migrationstest mit synthetischer Datenbank im Schema von Version 1 → neue Version,
    Salden identisch (Test im Repo).
 4. Anleitung für Tobias: Backup ziehen, Update installieren, Saldo-Stichprobe.
 
@@ -352,72 +378,72 @@ nur mit Fehlermeldung ohne Daten.
 
 **Ausblick (nicht beauftragt, eigenes Briefing):** Zusatzfunktionen nach der Angleichung, z. B.
 automatisches Erfassen von Ausgaben (Benachrichtigungen der Bank-/Bezahl-App lokal auf dem
-Handy auswerten oder geteilte Kassenbons), wiederkehrende Buchungen, Budgets. Dafür gelten
-dieselben Regeln: Auswertung nur auf dem Gerät, keine Inhalte in Prompts, Tests mit
-synthetischen Benachrichtigungen. Benachrichtigungszugriff wäre eine neue Android-Berechtigung
-und braucht eine eigene Sicherheitsbetrachtung.
+Handy auswerten oder geteilte Kassenbons), wiederkehrende Buchungen, Budgets. A-1 gilt dafür
+nicht: Auswertung nur auf dem Gerät, keine Inhalte in Prompts, Tests mit synthetischen
+Benachrichtigungen. Benachrichtigungszugriff wäre eine neue Android-Berechtigung und braucht
+eine eigene Sicherheitsbetrachtung.
 
 ## 7. Rollen und Agenten
 
 | Rolle | Modell | Darf schreiben | Aufgabe |
 |---|---|---|---|
 | Koordinator | opus | `docs/angleichung/`, Briefing-Status | plant, verteilt Screens, stoppt bei abort_if |
-| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `testdata/`, `docs/soll/`, `docs/vergleich/`, `capture/` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
-| UI-Umsetzer | sonnet | `src/Haushalt.App/` | Screens angleichen, Demo-Variante |
-| Core-Umsetzer | sonnet | `src/Haushalt.Core/`, `src/Haushalt.Data/`, `src/Haushalt.Import/`, `tests/` | Logik, Migrationen, Tests (nur bei Bedarf aktiv) |
-| Reviewer | opus | nur Review-Bericht | frisch je Phasenende und bei jeder Änderung an `tools/geraet/` |
+| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `docs/soll/`, `docs/vergleich/`, `local/capture/` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
+| UI-Umsetzer | sonnet | `src/Haushalt.App/` | Screens angleichen, Testvariante |
+| Core-Umsetzer | sonnet | `src/Haushalt.Core/`, `src/Haushalt.Data/`, `src/Haushalt.Import/`, `tests/` | Logik, Import-Korrekturen, Migrationen, Tests (nur bei Bedarf aktiv) |
+| Reviewer | opus | nur Review-Bericht | frisch je Phasenende, bei jeder Änderung an `tools/geraet/` und mit Blick auf echte Daten in jedem Diff |
 
 - Höchstens drei Umsetzungsagenten gleichzeitig; meist zwei (Erfasser + UI-Umsetzer).
 - Nur der Erfasser bedient Geräte (eine Sperre, kein paralleles Tippen). Umsetzer fordern
-  Vergleiche über eine Auftragsdatei `docs/vergleich/auftraege.md` an.
-- Kein Agent liest `data/`, `local/` oder die echte App.
-- Überwachung und Lageberichte: lokaler Leitstand, kein Kontingent.
-- Git: je Phase ein Branch `angleichung/phase-N`; Push erst nach Tobias' Phasenfreigabe.
+  Vergleiche über `docs/vergleich/auftraege.md` an und lesen Bilder aus `local/capture/`.
+- Alle Agenten dieses Projekts dürfen `local/capture/` lesen (A-1); keiner liest `data/`
+  oder Backup-Dateien.
+- Überwachung: lokaler Leitstand, für diesen Workspace nur Status (F9).
+- Git: je Phase ein Branch `angleichung/phase-N`; Ablage-Prüfung vor jedem Commit; Push erst
+  nach Tobias' Phasenfreigabe.
 
 ## 8. Risiken und offene Fragen
 
 Risiken:
-- Technik der Alt-App unbekannt → uiautomator-Dump liefert wenig Text. Folge: mehr
-  Gewicht auf Screenshots und OCR; Strukturvergleich (D7.1) nur für die neue App voll nutzbar.
-  In Phase 1 prüfen.
-- Premium-Screens ohne Abo nicht erfassbar; nach Kündigung des Abos gar nicht mehr (F2).
+- Technik der Alt-App unbekannt → uiautomator-Dump liefert wenig Text und schwache
+  Sperrwörter-Prüfung (D5). Folge: mehr Gewicht auf Screenshots; Strukturvergleich (D8.1)
+  nur für die neue App voll nutzbar. In Phase 1 prüfen.
+- Fehltipp verändert echte Daten der Alt-App. Gegenmittel: D1, D5, aktuelles Alt-App-Backup
+  vor Phase 2.
+- Premium-Screens nach Kündigung des Abos nicht mehr erfassbar (F2).
 - Die vollständige Angleichung widerspricht teils bewussten Entscheidungen von Version 1 (Sofortbuchung,
   ≤ 3 Taps) (F6).
 - Diagramme ohne Bibliothek aufwändig (F8).
-- Emulator auf dem PC braucht RAM/CPU neben Strata; nicht gleichzeitig mit großen lokalen
-  Modelljobs laufen lassen.
-- Budget 70 % liegt über einer Woche; Phasen 3 und 4 verteilen sich voraussichtlich über
-  zwei bis drei Wochen.
+- Budget 67 % liegt über einer Woche; Phasen 3 und 4 verteilen sich voraussichtlich über
+  zwei bis drei Wochen. A-1 bleibt so lange offen.
 
 Offene Fragen an Tobias:
-- **F1** Ist die Alt-App genau die bisher genutzte Abo-App, in der
-  Version, die du nutzt? Updates der Alt-App während des Projekts abschalten?
-- **F2** Läuft das Abo noch, und bis wann? Welche Screens sind nur mit Abo sichtbar und dir
-  wichtig? Dürfen diese ohne Erfassung nach deiner Beschreibung gebaut werden?
-- **F3** Demo-Gerät: Emulator (Empfehlung), Zweitgerät oder Zweitprofil auf deinem Handy?
-  Hast du ein separates Google-Testkonto oder legst eines an?
-- **F4** Export-Möglichkeiten der Alt-App: Gibt es außer dem Excel-Export einen Import
-  (CSV/Backup), mit dem der Demo-Katalog schneller eingespielt werden kann? Synchronisiert die
-  Alt-App über ein eigenes Konto?
+- **F1** Ist die Alt-App genau die bisher genutzte Abo-App?
+  Updates der Alt-App während des Projekts abschalten?
+- **F2** Läuft das Abo noch, und bis wann? Erst nach Phase 2 kündigen?
+- **F3** Schreibende Abläufe der Alt-App: vorführen (Standard) oder zusätzlich Emulator mit
+  Testkonto und Testdaten?
+- **F4** Welches Backup-Format nutzt der Import der Version 1 (Excel-Export oder Backup-Datei
+  der Alt-App), und wo liegt der Code (in den lokalen Branches nicht gefunden)?
 - **F5** Prioritäten: Welche Screens nutzt du täglich, welche selten, welche nie?
 - **F6** Gleiche Bedienung auch dort, wo Version 1 bewusst schneller ist (Sofortbuchung per Kachel), oder
   diese Abweichungen behalten?
 - **F7** Funktionen der Alt-App, die das alte Briefing ausschließt (Multi-Währung,
   Live-Kurse, Konto-Sync): weiter ausgeschlossen?
 - **F8** Darf für Diagramme bzw. Pixel-Vergleich eine Abhängigkeit dazukommen (z. B.
-  LiveCharts2, im alten Briefing für Phase 2 genannt), oder nur Bordmittel?
-- **F9** Welche bekannten Fehler sind am dringendsten (Phase 0 Liste)? Gibt es Fehler, die
-  echte Daten betreffen (falsche Salden)? Dann vor der Angleichung beheben.
-- **F10** `docs/abgleich.md` mit echten Summen ist im GitHub-Repo. Entfernen und
-  Historie bereinigen (deine Entscheidung, eigener Schritt)?
+  LiveCharts2), oder nur Bordmittel?
+- **F9** Der Leitstand liest Pane-Inhalte. Lässt er sich für diesen Workspace auf Status
+  ohne Inhalte beschränken? Sonst landen echte Werte aus Agentenausgaben dort (A-1 verbietet
+  das).
+- **F10** `docs/abgleich.md` mit echten Summen ist im GitHub-Repo. Entfernen und Historie
+  bereinigen (deine Entscheidung, eigener Schritt)?
 
 ## 9. Wartung nach Abschluss
 
-- Demo-Gerät (Emulator-Snapshot) und Demo-Katalog bleiben erhalten: Bei jedem Update der neuen
-  App laufen die Szenarien als Regressionstest (`tools/szenarien`, Erfasser oder von Hand).
-- Ändert sich die Alt-App nicht mehr (Abo gekündigt, Updates aus), bleibt die Soll-Beschreibung
-  in `docs/soll/` die Referenz.
-- Rot-Liste bei Bedarf ergänzen (`rotliste-anlegen.ps1`, nur Tobias).
+- Szenarien (`tools/szenarien`) und Testvariante bleiben: Bei jedem Update der neuen App laufen
+  sie mit synthetischen Daten als Regressionstest.
+- Soll-Beschreibungen in `docs/soll/` bleiben die Referenz, auch wenn die Alt-App weg ist.
+- A-1 ist mit Phase 4 beendet. Weitere Aufnahmen echter Daten nur mit neuer Ausnahme.
 - Geräte neu koppeln nach Wechsel von Handy oder WLAN: Tobias, dann `local/geraete.json`.
 - Keystore sichern (unverändert aus dem alten Briefing).
 - Zusatzfunktionen über ein neues Briefing (Ausblick in §6).
