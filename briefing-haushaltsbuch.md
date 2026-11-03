@@ -111,7 +111,10 @@ Das ist gewollt: Tobias nimmt dieses Briefing von Hand an.
 - Bekannte Fehler: laut Tobias „vieles“, Liste fehlt noch (Phase 0).
 - adb-Deploy über WLAN funktioniert bereits (USB am Handy unzuverlässig).
 - Erledigt am 03.11.2026: `docs/abgleich.md` (echte Summen) aus Repo und Git-Historie
-  entfernt, `local/` und `docs/abgleich.md` stehen in `.gitignore`.
+  entfernt, `local/` und `docs/abgleich.md` stehen in `.gitignore`. Ein echter Saldo als
+  Testwert in `MoneyTests.cs` ist in der ganzen Historie durch einen erfundenen ersetzt;
+  `docs/phase-0-import.md` ist ohne echte Summen versioniert. Prüfung: kein Betrag aus dem
+  lokalen Abgleichbericht kommt in irgendeinem Commit vor.
 - Abo der Alt-App läuft noch knapp ein Jahr; Tobias kündigt selbst. Kein Zeitdruck für die
   Erfassung.
 
