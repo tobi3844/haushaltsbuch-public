@@ -408,11 +408,11 @@ Aufgaben:
 1. Wie Phase 3, Reihenfolge aus `docs/soll/funktionen.md`. Diagramme mit einer kostenlosen,
    frei lizenzierten Bibliothek (z. B. LiveCharts2) oder `Microsoft.Maui.Graphics` (D11).
 2. Gesamtbericht `docs/angleichung/abschluss.md` mit Restabweichungen (ohne echte Daten).
-3. `local/capture/` löschen (D10); Repo-Historie der Projekt-Branches mit der Ablage-Prüfung
+3. `local/capture/`, `local/logs/` und `local/ablage-liste.txt` löschen (D10); Repo-Historie der Projekt-Branches mit der Ablage-Prüfung
    einmal vollständig prüfen.
 
 Abnahme: wie Phase 3 für jeden verbleibenden Screen; Gesamtbericht vorhanden;
-`local/capture/` leer; Historienprüfung ohne Treffer; Tobias bestätigt das Ende von A-1.
+`local/capture/`, `local/logs/` leer und `local/ablage-liste.txt` gelöscht; Historienprüfung ohne Treffer; Tobias bestätigt das Ende von A-1.
 
 **Budget:** 17 %
 
@@ -455,11 +455,11 @@ eine eigene Sicherheitsbetrachtung.
 
 | Rolle | Modell | Darf schreiben | Aufgabe |
 |---|---|---|---|
-| Koordinator | opus | `docs/angleichung/` (inkl. `abhaengigkeiten.md`), `docs/soll/funktionen.md`, Briefing-Status | plant, verteilt Screens, stoppt bei abort_if |
-| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `docs/soll/` außer `funktionen.md`, `docs/vergleich/`, `local/capture/`, `local/logs/`, `local/ablage-liste.txt` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
-| UI-Umsetzer | sonnet | `src/Haushalt.App/` | Screens angleichen, Testvariante |
-| Core-Umsetzer | sonnet | `src/Haushalt.Core/`, `src/Haushalt.Data/`, `src/Haushalt.Import/`, `tests/` | Logik, Import-Korrekturen, Migrationen, Tests (nur bei Bedarf aktiv) |
-| Reviewer | opus | nur Review-Bericht | frisch je Phasenende, bei jeder Änderung an `tools/geraet/` und mit Blick auf echte Daten in jedem Diff |
+| Koordinator | opus | `docs/angleichung/` außer `review/` (inkl. `abhaengigkeiten.md`), `docs/soll/funktionen.md`, Briefing-Status | plant, verteilt Screens, stoppt bei abort_if |
+| Erfasser | sonnet | `tools/geraet/`, `tools/vergleich/`, `tools/szenarien/`, `docs/soll/` außer `funktionen.md`, `docs/vergleich/` außer `auftraege/`, `local/capture/`, `local/logs/`, `local/ablage-liste.txt` | einziger Agent mit Gerätezugriff; erfasst Alt-App, führt Vergleiche für die Umsetzer aus |
+| UI-Umsetzer | sonnet | `src/Haushalt.App/`, `docs/vergleich/auftraege/ui.md` | Screens angleichen, Testvariante |
+| Core-Umsetzer | sonnet | `src/Haushalt.Core/`, `src/Haushalt.Data/`, `src/Haushalt.Import/`, `tests/`, `docs/vergleich/auftraege/core.md` | Logik, Import-Korrekturen, Migrationen, Tests (nur bei Bedarf aktiv) |
+| Reviewer | opus | `docs/angleichung/review/phase-N.md` (nur dort) | frisch je Phasenende, bei jeder Änderung an `tools/geraet/` und mit Blick auf echte Daten in jedem Diff |
 
 - Höchstens **drei Agenten gleichzeitig insgesamt**, Koordinator und Reviewer eingerechnet.
   Regelfall: Koordinator + Erfasser + UI-Umsetzer. Core-Umsetzer und Reviewer laufen nur, wenn
@@ -468,7 +468,10 @@ eine eigene Sicherheitsbetrachtung.
   über den Koordinator an. Das gilt auch für Schutzwerkzeuge in `tools/geraet/` (Review jeder
   Änderung).
 - Nur der Erfasser bedient Geräte (eine Sperre, kein paralleles Tippen). Umsetzer fordern
-  Vergleiche über `docs/vergleich/auftraege.md` an und lesen Bilder aus `local/capture/`.
+  Vergleiche in ihrer eigenen Auftragsdatei an (`docs/vergleich/auftraege/ui.md`,
+  `docs/vergleich/auftraege/core.md`; je Datei ein Schreiber, der Erfasser liest nur) und lesen Bilder aus `local/capture/`.
+- `local/geraete.json` schreibt nur Tobias (Kopplung, Wechsel von Handy oder WLAN); Agenten
+  lesen sie nicht direkt, nur `geraet.ps1` verwendet sie.
 - Alle Agenten dieses Projekts dürfen `local/capture/` lesen (A-1); keiner liest `data/`
   oder Backup-Dateien.
 - Überwachung: Der Leitstand ist derzeit nicht aktiv. Wird er aktiviert, vorher Rückfrage
