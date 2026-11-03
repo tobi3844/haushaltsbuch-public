@@ -1,6 +1,6 @@
 ---
 briefing: 1
-id: haushaltsbuch-altapp-angleichung
+id: haushaltsbuch-angleichung
 title: "Haushaltsbuch: Bedienung an die bisherige App angleichen"
 created: 2026-11-03
 repo: haushaltsbuch
