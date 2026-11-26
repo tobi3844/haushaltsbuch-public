@@ -11,7 +11,7 @@ Weitere Doku: `docs/herdr-architektur.md` (Arbeitsumgebung / Agenten-Setup).
 - .NET SDK **10.0.403** (LTS-Linie .NET 10), installiert per winget
   (`Microsoft.DotNet.SDK.10`)
 - Target Framework: `net10.0` bzw. `net10.0-android` für die App
-- MAUI-/Android-Workload ist noch **nicht** installiert (kommt in Phase 1)
+- Für die App ist zusätzlich der MAUI-/Android-Workload nötig
 
 ## Build-Befehle
 

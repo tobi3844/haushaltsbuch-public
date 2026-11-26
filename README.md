@@ -1,19 +1,20 @@
-> **Hinweis:** Bereinigte Kopie des privaten Arbeits-Repos. Namen weiterer Personen und lokale Pfade wurden ersetzt; Historie und Datum aller Commits sind unverändert.
-
 # Haushaltsbuch
 
-Eine eigene Android-App für das Haushaltsbuch, die eine kommerzielle Abo-App ablöst. Die Daten bleiben auf dem Gerät: kein Konto, keine Cloud, keine Bankanbindung. Die gesamte Historie der bisherigen App wird übernommen.
+Das Haushaltsbuch ist eine eigene Android-App, die eine kommerzielle Abo-App ablöst. Die Daten bleiben auf dem Gerät: kein Konto, keine Cloud, keine Bankanbindung. Die gesamte Historie der bisherigen App wird übernommen.
 
-**Stand:** Die erste Version läuft auf meinem Handy. Aktuell wird sie Schritt für Schritt an die bisherige App angeglichen, damit der Umstieg ohne Umgewöhnung gelingt.
+**Stand:** Die erste Version läuft auf meinem Handy. Derzeit wird sie Schritt für Schritt an die bisherige App angeglichen, damit der Umstieg ohne Umgewöhnung gelingt.
 
-## Warum dieses Repo interessant ist
+> **Zur Veröffentlichung:** Dies ist eine bereinigte Kopie meines privaten Arbeits-Repos. Namen, lokale Pfade, private Angaben und Testwerte sind ersetzt. Die Datumsangaben der Commits sind unverändert.
 
-Die App ist von KI-Agenten umgesetzt worden, nach demselben Vorgehen, das ich für professionelle Teams vorschlage:
+## Was dieses Repo zeigt
+
+KI-Agenten haben die App umgesetzt, nach demselben Vorgehen, das ich für professionelle Teams vorschlage:
 
 - **Schriftlicher Auftrag vor dem Code:** Ziele, Nicht-Ziele und Entscheidungen stehen in [`docs/briefing.md`](docs/briefing.md).
-- **Getrennte Rollen:** Ein Agent baut den Kern, einer die Oberfläche, ein dritter prüft. Die Aufteilung beschreibt [`docs/herdr-architektur.md`](docs/herdr-architektur.md), ein Review-Bericht liegt in [`docs/review/runde-1.md`](docs/review/runde-1.md).
-- **Sorgfalt bei Geld:** Beträge werden in Cent gerechnet, nie mit Kommazahlen. Die Rechenlogik ist testgetrieben entwickelt.
-- **Echte Finanzdaten bleiben draußen:** Exporte, Datenbanken und Abgleichsberichte sind vom Repo ausgeschlossen.
+- **Getrennte Rollen:** Ein Agent baut den Kern, einer die Oberfläche, ein dritter prüft. Die Aufteilung beschreibt [`docs/herdr-architektur.md`](docs/herdr-architektur.md), ein Planungsdokument aus der Startphase.
+- **Review mit Belegen:** Der prüfende Agent belegt seine Befunde, wo es möglich ist, mit fehlschlagenden Tests. Der Bericht liegt in [`docs/review/runde-1.md`](docs/review/runde-1.md).
+- **Sorgfalt bei Geld:** Beträge werden in ganzen Cent gerechnet, nie mit Gleitkommazahlen. Jede Rechenregel ist durch mindestens einen automatisierten Test abgesichert.
+- **Keine echten Finanzdaten im Repo:** Exporte, Datenbanken und Abgleichsberichte sind von der Versionierung ausgeschlossen.
 
 ## Aufbau
 
